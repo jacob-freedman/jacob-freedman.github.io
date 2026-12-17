@@ -1,6 +1,7 @@
 ---
 // One item in a list of notes or essays: title, date, optional summary.
 import { formatDate } from '../lib/collections';
+import { url } from '../lib/paths';
 
 interface Props {
   href: string;
@@ -14,7 +15,7 @@ const { href, title, date, summary, draft = false } = Astro.props;
 ---
 
 <li class="entry">
-  <a href={href}>{title}</a>
+  <a href={url(href)}>{title}</a>
   <time datetime={date.toISOString()}>{formatDate(date)}</time>
   {draft && <span class="draft-flag">draft</span>}
   {summary && <p>{summary}</p>}

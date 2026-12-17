@@ -2,6 +2,7 @@
 // Page layout for a single essay.
 import BaseLayout from './BaseLayout.astro';
 import { formatDate } from '../lib/collections';
+import { url } from '../lib/paths';
 
 interface Props {
   title: string;
@@ -29,7 +30,7 @@ const { title, date, updated, tags, draft, summary, grownFrom } = Astro.props;
       </p>
       {grownFrom && (
         <p class="grown-from">
-          Grew out of the note <a href={grownFrom.href}>{grownFrom.title}</a>.
+          Grew out of the note <a href={url(grownFrom.href)}>{grownFrom.title}</a>.
         </p>
       )}
     </header>

@@ -28,10 +28,11 @@ Personal website: notes and essays. Built with [Astro](https://astro.build).
 - Math: `$...$` inline, `$$ ... $$` on their own lines for display equations.
 
 ## Previewing and publishing
-1. `npm run dev`, then open http://localhost:4321. Pages refresh when you save.
+1. `npm run dev`, then open http://localhost:4321/website/. Pages refresh when you save.
    Drafts are visible here and marked as drafts.
-2. `git add`, `git commit`, `git push`. Once hosting is connected, the host
-   rebuilds and publishes the site after each push. Drafts are left out.
+2. `git add`, `git commit`, `git push`. GitHub then
+   rebuilds and publishes the site to https://jakeyjake77.github.io/website/
+   within a few minutes (progress: the repo's Actions tab). Drafts are left out.
 
 ## The example content
 `src/content/notes/2026-12-17-example-note.md` and

@@ -5,9 +5,12 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 
 export default defineConfig({
-  // Replace with the real address once the site is deployed.
+  // The address the site is published at (GitHub Pages).
   // It is used to build absolute URLs (RSS feed, sitemap, social previews).
-  site: 'https://example.com',
+  site: 'https://jakeyjake77.github.io',
+  // GitHub Pages serves this repo under /website/. Internal links get this
+  // prefix through url() in src/lib/paths.ts. With a custom domain, remove it.
+  base: '/website',
 
   markdown: {
     // Astro 7's default Markdown processor does not render LaTeX, so this uses

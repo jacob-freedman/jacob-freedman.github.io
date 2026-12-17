@@ -115,7 +115,7 @@ const carving = carvingShapes(frame, R, F);
 // A leaf in its own coordinates, from x = -1 (inner end) to 1, curling to one
 // side like a carved scroll; a negative width mirrors it.
 const leafPath = 'M -1 0.1 C -0.7 -0.75 0.55 -0.85 1 -0.25 C 0.75 0.1 0.2 0.05 0 0.3 C -0.3 0.55 -0.75 0.5 -1 0.1 Z';
-const geometryCss = artGeometryCss(R.y - F, R.y + R.h + F, vb);
+const geometryCss = artGeometryCss(R.y - F, R.y + R.h + F, vb, R.x - F);
 
 // ---- 3. Turn each tear line into a slit -------------------------------------
 const gapeMax = tear.gape * H; // widest opening of a tear

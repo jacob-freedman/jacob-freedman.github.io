@@ -29,7 +29,8 @@
 
   --light-color: #ffd29a;           /* warm, incandescent-style light */
   --lamp-glow-strength: 20%;        /* brightness of the light pool, 0% to 100% */
-  --lamp-glow-width: 130cqw;        /* width of the light pool */
+  --lamp-glow-width: 104cqw;        /* width of the light pool: the hood (96cqw) plus a short fade past each end */
+  --lamp-ambient: 0.5;              /* brightness of the painting and frame where the lamp's light does not reach, 0 (black) to 1 (no shading) */
   --lamp-glow-reach: 0.2;           /* the light fades to nothing this far below the painting, as a fraction of the painting's height */
 
   --brass: #b08d57;
@@ -59,6 +60,8 @@
   --plaque-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --plaque-font-size: 0.7vw;        /* in vw like the plaque itself, so the text always fits */
   --plaque-padding: 0.7vw 1.1vw;    /* space between the edge and the text */
+  --plaque-credit-font-size: 0.5vw; /* painting credit in the bottom-right corner */
+  --plaque-credit-inset: 0.7vw;     /* distance of the credit from the bottom and right edges */
   /* The plaque's height and position come from the header artwork: its top
      and bottom line up with the top and bottom of the letters (outer edges of
      their gold frames), or of the framed painting. See .plaque below. */
@@ -182,9 +185,14 @@ body.gallery .home-title {
   box-shadow: inset 0 -0.25cqw 0 -0.05cqw var(--light-color);
 }
 
-/* The light pool: brightest just under the hood, fading downward and outward.
-   "screen" blending adds light to whatever is under it, wall or painting. */
-.lamp-glow {
+/* The light pool: brightest just under the hood and fading downward. The
+   light comes from the whole length of the hood, so the pool is even all the
+   way along it, and fades out sideways just past each end of the hood. It is
+   one gradient (fading down) under one mask (fading at the ends and softening
+   the top edge), so there are no seams. "screen" blending adds light to
+   whatever is under it, wall or painting. */
+.lamp-glow,
+.lamp-shade {
   position: absolute;
   top: var(--lamp-height);
   left: calc(50% - var(--lamp-glow-width) / 2);
@@ -196,23 +204,130 @@ body.gallery .home-title {
     var(--lamp-gap) +
       100cqw * (var(--header-art-above) + var(--header-art-height) * (1 + var(--lamp-glow-reach)))
   );
-  /* The ellipse's centre sits slightly above the box, so the pool starts
-     about as wide as the hood and spreads as it falls. */
-  background: radial-gradient(
-    ellipse 45% 115% at 50% -15%,
-    color-mix(in srgb, var(--light-color) var(--lamp-glow-strength), transparent),
-    transparent 100%
-  );
-  /* Fades the very top edge so the light does not start in a hard line. */
-  mask-image: linear-gradient(to bottom, transparent 0, black 6%);
+  --glow-end: calc((var(--lamp-glow-width) - var(--lamp-width)) / 2); /* width of the fade past each end of the hood */
+  --glow-color: color-mix(in srgb, var(--light-color) var(--lamp-glow-strength), transparent);
+  /* Every fade below follows the same smooth S-shaped curve (smoothstep,
+     3t² − 2t³, sampled at 11 points): it starts flat, falls off, and flattens
+     out to nothing, so the light dies away with no edge or kink. The downward
+     fade starts slightly above the box (-15%), so the light is already a
+     little dimmed at the box's top edge. */
+  background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--glow-color) 100%, transparent) -15.0%,
+      color-mix(in srgb, var(--glow-color) 97.2%, transparent) -3.5%,
+      color-mix(in srgb, var(--glow-color) 89.6%, transparent) 8.0%,
+      color-mix(in srgb, var(--glow-color) 78.4%, transparent) 19.5%,
+      color-mix(in srgb, var(--glow-color) 64.8%, transparent) 31.0%,
+      color-mix(in srgb, var(--glow-color) 50%, transparent) 42.5%,
+      color-mix(in srgb, var(--glow-color) 35.2%, transparent) 54.0%,
+      color-mix(in srgb, var(--glow-color) 21.6%, transparent) 65.5%,
+      color-mix(in srgb, var(--glow-color) 10.4%, transparent) 77.0%,
+      color-mix(in srgb, var(--glow-color) 2.8%, transparent) 88.5%,
+      color-mix(in srgb, var(--glow-color) 0%, transparent) 100.0%
+    );
+  /* Two masks, both applied: one fades the light out past the ends of the
+     hood, the other softens the top edge so it does not start in a hard line. */
+  mask-image:
+    linear-gradient(
+      to right,
+      rgb(0 0 0 / 0%) calc(var(--glow-end) * 0),
+      rgb(0 0 0 / 2.8%) calc(var(--glow-end) * 0.1),
+      rgb(0 0 0 / 10.4%) calc(var(--glow-end) * 0.2),
+      rgb(0 0 0 / 21.6%) calc(var(--glow-end) * 0.3),
+      rgb(0 0 0 / 35.2%) calc(var(--glow-end) * 0.4),
+      rgb(0 0 0 / 50%) calc(var(--glow-end) * 0.5),
+      rgb(0 0 0 / 64.8%) calc(var(--glow-end) * 0.6),
+      rgb(0 0 0 / 78.4%) calc(var(--glow-end) * 0.7),
+      rgb(0 0 0 / 89.6%) calc(var(--glow-end) * 0.8),
+      rgb(0 0 0 / 97.2%) calc(var(--glow-end) * 0.9),
+      rgb(0 0 0 / 100%) calc(var(--glow-end) * 1),
+      rgb(0 0 0 / 100%) calc(100% - var(--glow-end) * 1),
+      rgb(0 0 0 / 97.2%) calc(100% - var(--glow-end) * 0.9),
+      rgb(0 0 0 / 89.6%) calc(100% - var(--glow-end) * 0.8),
+      rgb(0 0 0 / 78.4%) calc(100% - var(--glow-end) * 0.7),
+      rgb(0 0 0 / 64.8%) calc(100% - var(--glow-end) * 0.6),
+      rgb(0 0 0 / 50%) calc(100% - var(--glow-end) * 0.5),
+      rgb(0 0 0 / 35.2%) calc(100% - var(--glow-end) * 0.4),
+      rgb(0 0 0 / 21.6%) calc(100% - var(--glow-end) * 0.3),
+      rgb(0 0 0 / 10.4%) calc(100% - var(--glow-end) * 0.2),
+      rgb(0 0 0 / 2.8%) calc(100% - var(--glow-end) * 0.1),
+      rgb(0 0 0 / 0%) calc(100% - var(--glow-end) * 0)
+    ),
+    linear-gradient(to bottom, rgb(0 0 0 / 0%) 0.0%, rgb(0 0 0 / 2.8%) 0.6%, rgb(0 0 0 / 10.4%) 1.2%, rgb(0 0 0 / 21.6%) 1.8%, rgb(0 0 0 / 35.2%) 2.4%, rgb(0 0 0 / 50%) 3.0%, rgb(0 0 0 / 64.8%) 3.6%, rgb(0 0 0 / 78.4%) 4.2%, rgb(0 0 0 / 89.6%) 4.8%, rgb(0 0 0 / 97.2%) 5.4%, rgb(0 0 0 / 100%) 6.0%);
+  mask-composite: intersect;
   mix-blend-mode: screen;
   pointer-events: none;
   z-index: 1;
 }
 
+/* The shading: the lamp lights the painting and its frame unevenly, so the
+   artwork is multiplied by how much light reaches each point, using the same
+   shape as the light pool. White (full light) leaves it unchanged; where the
+   light has faded out it is dimmed to --lamp-ambient. It is cut to the framed
+   painting's rectangle so the wall around it is untouched; headers that are
+   not a rectangle (painted letters) publish no --header-art-side and get no
+   shading. */
+.lamp-shade {
+  --glow-color: #fff;
+  --shade-dark: color-mix(in srgb, #fff calc(var(--lamp-ambient) * 100%), #000);
+  /* The same two fades as the light, multiplied together: downward, and
+     sideways past the ends of the hood. Both are full-size, so no seams. */
+  background:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, #fff 0%, var(--shade-dark)) calc(var(--glow-end) * 0),
+      color-mix(in srgb, #fff 2.8%, var(--shade-dark)) calc(var(--glow-end) * 0.1),
+      color-mix(in srgb, #fff 10.4%, var(--shade-dark)) calc(var(--glow-end) * 0.2),
+      color-mix(in srgb, #fff 21.6%, var(--shade-dark)) calc(var(--glow-end) * 0.3),
+      color-mix(in srgb, #fff 35.2%, var(--shade-dark)) calc(var(--glow-end) * 0.4),
+      color-mix(in srgb, #fff 50%, var(--shade-dark)) calc(var(--glow-end) * 0.5),
+      color-mix(in srgb, #fff 64.8%, var(--shade-dark)) calc(var(--glow-end) * 0.6),
+      color-mix(in srgb, #fff 78.4%, var(--shade-dark)) calc(var(--glow-end) * 0.7),
+      color-mix(in srgb, #fff 89.6%, var(--shade-dark)) calc(var(--glow-end) * 0.8),
+      color-mix(in srgb, #fff 97.2%, var(--shade-dark)) calc(var(--glow-end) * 0.9),
+      color-mix(in srgb, #fff 100%, var(--shade-dark)) calc(var(--glow-end) * 1),
+      color-mix(in srgb, #fff 100%, var(--shade-dark)) calc(100% - var(--glow-end) * 1),
+      color-mix(in srgb, #fff 97.2%, var(--shade-dark)) calc(100% - var(--glow-end) * 0.9),
+      color-mix(in srgb, #fff 89.6%, var(--shade-dark)) calc(100% - var(--glow-end) * 0.8),
+      color-mix(in srgb, #fff 78.4%, var(--shade-dark)) calc(100% - var(--glow-end) * 0.7),
+      color-mix(in srgb, #fff 64.8%, var(--shade-dark)) calc(100% - var(--glow-end) * 0.6),
+      color-mix(in srgb, #fff 50%, var(--shade-dark)) calc(100% - var(--glow-end) * 0.5),
+      color-mix(in srgb, #fff 35.2%, var(--shade-dark)) calc(100% - var(--glow-end) * 0.4),
+      color-mix(in srgb, #fff 21.6%, var(--shade-dark)) calc(100% - var(--glow-end) * 0.3),
+      color-mix(in srgb, #fff 10.4%, var(--shade-dark)) calc(100% - var(--glow-end) * 0.2),
+      color-mix(in srgb, #fff 2.8%, var(--shade-dark)) calc(100% - var(--glow-end) * 0.1),
+      color-mix(in srgb, #fff 0%, var(--shade-dark)) calc(100% - var(--glow-end) * 0)
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, #fff 100%, var(--shade-dark)) -15.0%,
+      color-mix(in srgb, #fff 97.2%, var(--shade-dark)) -3.5%,
+      color-mix(in srgb, #fff 89.6%, var(--shade-dark)) 8.0%,
+      color-mix(in srgb, #fff 78.4%, var(--shade-dark)) 19.5%,
+      color-mix(in srgb, #fff 64.8%, var(--shade-dark)) 31.0%,
+      color-mix(in srgb, #fff 50%, var(--shade-dark)) 42.5%,
+      color-mix(in srgb, #fff 35.2%, var(--shade-dark)) 54.0%,
+      color-mix(in srgb, #fff 21.6%, var(--shade-dark)) 65.5%,
+      color-mix(in srgb, #fff 10.4%, var(--shade-dark)) 77.0%,
+      color-mix(in srgb, #fff 2.8%, var(--shade-dark)) 88.5%,
+      color-mix(in srgb, #fff 0%, var(--shade-dark)) 100.0%
+    );
+  background-blend-mode: multiply;
+  mask-image: none;
+  mix-blend-mode: multiply;
+  /* top, right, bottom, left: from the light pool's box in to the framed painting */
+  clip-path: inset(
+    calc(var(--lamp-gap) + var(--name-width) * var(--header-art-above))
+      calc((var(--lamp-glow-width) - 100cqw) / 2 + var(--name-width) * var(--header-art-side, 0.5))
+      calc(var(--name-width) * var(--header-art-height) * var(--lamp-glow-reach))
+      calc((var(--lamp-glow-width) - 100cqw) / 2 + var(--name-width) * var(--header-art-side, 0.5))
+  );
+}
+
 /* The plaque: a dark wall label standing slightly off the wall, with a thin
    gold line just inside its edge. */
 .plaque {
+  position: relative; /* the credit is placed from its corner */
   flex: none;
   width: var(--plaque-width);
   box-sizing: border-box;
@@ -239,6 +354,16 @@ body.gallery .home-title {
   color: var(--plaque-title-color);
   margin-bottom: 0.6em;
 }
+.plaque .plaque-credit {
+  position: absolute;
+  right: var(--plaque-credit-inset);
+  bottom: var(--plaque-credit-inset);
+  left: var(--plaque-credit-inset);
+  text-align: right;
+  font-size: var(--plaque-credit-font-size);
+  line-height: 1.3;
+}
+
 .plaque-title {
   font-style: italic;
   font-weight: bold;

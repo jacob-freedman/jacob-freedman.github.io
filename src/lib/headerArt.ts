@@ -54,12 +54,21 @@ export function frameRings(frame: FrameStyle, F: number) {
 //   width of name × --header-art-height = height of the artwork
 //   width of name × --header-art-below  = SVG space below it
 //   width of name × --header-art-above  = SVG space above it
-export function artGeometryCss(top: number, bottom: number, vb: { y: number; w: number; h: number }) {
+//   width of name × --header-art-side   = SVG space left and right of it
+//     (only for a rectangular artwork, i.e. a framed painting; the lamp's
+//     shading layer covers that rectangle and is hidden when this is absent)
+export function artGeometryCss(
+  top: number,
+  bottom: number,
+  vb: { x: number; y: number; w: number; h: number },
+  left?: number,
+) {
   return (
     `:root{` +
     `--header-art-height:${((bottom - top) / vb.w).toFixed(5)};` +
     `--header-art-below:${((vb.y + vb.h - bottom) / vb.w).toFixed(5)};` +
     `--header-art-above:${((top - vb.y) / vb.w).toFixed(5)};` +
+    (left === undefined ? '' : `--header-art-side:${((left - vb.x) / vb.w).toFixed(5)};`) +
     `}`
   );
 }

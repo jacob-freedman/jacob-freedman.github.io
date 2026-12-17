@@ -11,8 +11,15 @@ import Plaque from '../components/Plaque.astro';
 import { getPublished } from '../lib/collections';
 import { homeHeader } from '../site.config';
 import { url } from '../lib/paths';
+import { getEntry } from 'astro:content';
 
 const showSections = false;
+
+// Credits for the painting(s) in the home header, for the plaque.
+const headerEntry = await getEntry('headers', homeHeader);
+const credits = headerEntry
+  ? [headerEntry.data.credit, ...Object.values(headerEntry.data.wordPaintings).map((w) => w.credit)]
+  : [];
 
 const notes = (await getPublished('notes')).slice(0, 5);
 const essays = (await getPublished('essays')).slice(0, 5);
@@ -21,7 +28,7 @@ const essays = (await getPublished('essays')).slice(0, 5);
 <BaseLayout title="Jake Freedman" gallery={!showSections}>
   <Exhibit>
     <h1 class="home-title"><HomeHeader header={homeHeader} /></h1>
-    <Plaque slot="plaque" title="Portrait of Jacob Freedman" date="1999">
+    <Plaque slot="plaque" title="Portrait of Jacob Freedman" date="1999" credits={credits}>
       <p>Engineer. PhD student in integrated photonics at the University of Colorado Boulder. Builds devices that guide light on chips.</p>
     </Plaque>
   </Exhibit>

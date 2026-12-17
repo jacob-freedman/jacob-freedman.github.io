@@ -4,19 +4,27 @@
 // Its look is set by the "Plaque" variables in src/styles/global.css.
 //
 // Usage:
-//   <Plaque title="Portrait of Jacob Freedman" date="1999">
+//   <Plaque title="Portrait of Jacob Freedman" date="1999" credits={['...']}>
 //     <p>A few lines about the work.</p>
 //   </Plaque>
 
 interface Props {
   title: string;
   date: string;
+  credits?: string[]; // painting credits, shown small in the bottom-right corner
 }
 
-const { title, date } = Astro.props;
+const { title, date, credits = [] } = Astro.props;
 ---
 
 <aside class="plaque">
   <p class="plaque-heading"><cite class="plaque-title">{title}</cite>, {date}</p>
   <slot />
+  {
+    credits.length > 0 && (
+      <p class="plaque-credit">
+        {credits.map((c, i) => (i > 0 ? [<br />, c] : c))}
+      </p>
+    )
+  }
 </aside>

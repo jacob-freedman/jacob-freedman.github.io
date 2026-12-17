@@ -62,9 +62,10 @@
   --plaque-padding: 0.7vw 1.1vw;    /* space between the edge and the text */
   --plaque-credit-font-size: 0.5vw; /* painting credit in the bottom-right corner */
   --plaque-credit-inset: 0.7vw;     /* distance of the credit from the bottom and right edges */
-  /* The plaque's height and position come from the header artwork: its top
-     and bottom line up with the top and bottom of the letters (outer edges of
-     their gold frames), or of the framed painting. See .plaque below. */
+  /* The plaque's height and position come from the header artwork: it is this
+     fraction of the artwork's height (the letters with their gold frames, or
+     the framed painting), centred on it. See .plaque below. */
+  --plaque-height: 0.65;
   /* Makes the plaque stand off the wall: a shadow below and to the right,
      and a faint lit edge along the top. */
   --plaque-shadow: 0.15vw 0.3vw 0.6vw rgb(0 0 0 / 0.7),
@@ -332,11 +333,13 @@ body.gallery .home-title {
   width: var(--plaque-width);
   box-sizing: border-box;
   /* The header publishes these measurements of its artwork (artGeometryCss in src/lib/headerArt.ts). */
-  height: calc(var(--name-width) * var(--header-art-height));
-  margin-bottom: calc(var(--name-width) * var(--header-art-below));
+  height: calc(var(--name-width) * var(--header-art-height) * var(--plaque-height));
+  margin-bottom: calc(
+    var(--name-width) * (var(--header-art-below) + var(--header-art-height) * (1 - var(--plaque-height)) / 2)
+  );
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start; /* text from the top, leaving the bottom for the credit */
   padding: var(--plaque-padding);
   background: var(--plaque-background);
   box-shadow: var(--plaque-shadow);

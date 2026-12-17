@@ -3,18 +3,16 @@
 // outlined by a carved, gilded frame moulding.
 //
 // Everything is computed when the site is built. The result is a single SVG
-// (vector graphic) in the page, plus the painting as one image file. No
+// (vector graphic) in the page, plus one image file per painting. No
 // JavaScript runs in the reader's browser.
 //
 // Usage:  <PaintedName header="starry-night" />
 // where "starry-night" is a folder in src/headers/ containing header.json.
 
-import fs from 'node:fs';
-import path from 'node:path';
-import opentype from 'opentype.js';
 import { getEntry } from 'astro:content';
-import { getImage } from 'astro:assets';
 import { frames } from '../headers/frames';
+import { loadFont, placePainting as place, frameRings, artGeometryCss, type Box } from '../lib/headerArt';
+import GildFilter from './GildFilter.astro';
 
 interface Props {
   header: string;
@@ -38,14 +36,8 @@ if (!frame) {
 // ---- 1. Turn the text into letter outlines -------------------------------
 // The font file is read at build time and the text is converted to vector
 // outlines, so readers never need to download the font.
-const fontDir = path.join(process.cwd(), 'src', 'headers', 'fonts');
-const fontPath = path.join(fontDir, cfg.font);
-if (!fs.existsSync(fontPath)) {
-  const available = fs.readdirSync(fontDir).filter((f) => /\.(woff|ttf|otf)$/i.test(f));
-  throw new Error(`Font "${cfg.font}" not found in src/headers/fonts/. Available: ${available.join(', ')}.`);
-}
-const buf = fs.readFileSync(fontPath);
-const font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+if (!cfg.font) throw new Error(`Header "${header}" needs a "font" for painted letters.`);
+const font = loadFont(cfg.font);
 
 const S = 200; // letter size in SVG units; the SVG scales to fit the page anyway
 const glyphs = font.getPath(cfg.text, 0, 0, S, { letterSpacing: cfg.letterSpacing });
@@ -60,39 +52,53 @@ const pad = F + 0.07 * S; // room for the frame and its drop shadow
 const vb = { x: bb.x1 - pad, y: bb.y1 - pad, w: textW + 2 * pad, h: textH + 2 * pad };
 
 // ---- 3. Painting placement ------------------------------------------------
-// Scale the painting so it covers the whole name, then shift it so the chosen
-// focus point of the painting lines up with the name.
-const img = cfg.painting;
-const cover = Math.max(textW / img.width, textH / img.height) * cfg.zoom;
-const pw = img.width * cover;
-const ph = img.height * cover;
-const px = bb.x1 - cfg.focus[0] * (pw - textW);
-const py = bb.y1 - cfg.focus[1] * (ph - textH);
-const painting = await getImage({ src: img, format: 'webp', width: Math.min(img.width, 2400) });
+// Each painting is scaled to cover a box (the whole name, or one word), with
+// its focus point lined up with the box (placePainting in src/lib/headerArt.ts).
+
+// Split the text into words, each with its outline at its place in the name.
+// Words listed in wordPaintings get their own painting; the rest share the
+// main painting, which is scaled to cover the whole name as before.
+const opts = { letterSpacing: cfg.letterSpacing };
+const words: { word: string; d: string; box: Box }[] = [];
+for (const m of cfg.text.matchAll(/\S+/g)) {
+  const x = font.getAdvanceWidth(cfg.text.slice(0, m.index), S, opts);
+  const p = font.getPath(m[0], x, 0, S, opts);
+  words.push({ word: m[0], d: p.toPathData(2), box: p.getBoundingBox() });
+}
+for (const w of Object.keys(cfg.wordPaintings)) {
+  if (!words.some((x) => x.word === w)) {
+    throw new Error(`Header "${header}" has a painting for the word "${w}", which is not in "${cfg.text}".`);
+  }
+}
+const fills = [
+  {
+    d: words.filter((w) => !cfg.wordPaintings[w.word]).map((w) => w.d).join(' '),
+    ...(await place(cfg.painting, bb, cfg.focus, cfg.zoom)),
+  },
+  ...(await Promise.all(
+    words
+      .filter((w) => cfg.wordPaintings[w.word])
+      .map(async (w) => {
+        const wp = cfg.wordPaintings[w.word];
+        return { d: w.d, ...(await place(wp.painting, w.box, wp.focus, wp.zoom)) };
+      }),
+  )),
+].filter((f) => f.d);
+const credits = [cfg.credit, ...Object.values(cfg.wordPaintings).map((wp) => wp.credit)].join('; ');
 
 // ---- 4. Frame moulding as a height map ------------------------------------
-// Each profile band becomes a stroke around the letters. Strokes are centred on
-// the letter edge, so a stroke of width 2r reaches r outside the edge. Drawing
-// the widest first and narrower ones on top leaves rings of different
-// "heights" (grey levels), which the lighting filter turns into relief.
-const totalBand = frame.profile.reduce((s, b) => s + b.width, 0);
-let reach = F;
-const rings = frame.profile.map((band) => {
-  const ring = { width: 2 * reach, grey: Math.round(255 * band.height) };
-  reach -= (band.width / totalBand) * F;
-  return ring;
-});
+// Each profile band becomes a stroke around the letters. Drawing the widest
+// first and narrower ones on top leaves rings of different "heights" (grey
+// levels), which the lighting filter (GildFilter) turns into relief.
+const rings = frameRings(frame, F);
 
-// Colour of the surface goes from `shade` (low) to `base` (high).
-const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-const [sr, sg, sb] = rgb(frame.shade);
-const [br, bgc, bbl] = rgb(frame.base);
+// ---- 5. Letter geometry for the plaque ------------------------------------
+const geometryCss = artGeometryCss(bb.y1 - F, bb.y2 + F, vb);
 
 const id = `pn-${header}`;
-const ss = (F * 0.09).toFixed(2); // how strongly height turns into slope
-const smooth = (F * 0.05).toFixed(2); // rounds the edges between bands
 ---
 
+<style is:inline set:html={geometryCss}></style>
 <svg
   class="painted-name"
   viewBox={`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`}
@@ -101,61 +107,20 @@ const smooth = (F * 0.05).toFixed(2); // rounds the edges between bands
   xmlns="http://www.w3.org/2000/svg"
 >
   <title>{cfg.text}</title>
-  <desc>{`Letters filled with ${cfg.credit}`}</desc>
+  <desc>{`Letters filled with ${credits}`}</desc>
   <defs>
     <path id={`${id}-glyphs`} d={d} />
 
-    <pattern id={`${id}-paint`} patternUnits="userSpaceOnUse" x={px} y={py} width={pw} height={ph}>
-      <image href={painting.src} width={pw} height={ph} preserveAspectRatio="none" />
-    </pattern>
+    {
+      fills.map((f, i) => (
+        <pattern id={`${id}-paint-${i}`} patternUnits="userSpaceOnUse" x={f.px} y={f.py} width={f.pw} height={f.ph}>
+          <image href={f.src} width={f.pw} height={f.ph} preserveAspectRatio="none" />
+        </pattern>
+      ))
+    }
 
     <!-- Lit gilded surface from the grey height map -->
-    <filter
-      id={`${id}-gild`}
-      filterUnits="userSpaceOnUse"
-      x={vb.x}
-      y={vb.y}
-      width={vb.w}
-      height={vb.h}
-      color-interpolation-filters="sRGB"
-    >
-      <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="h0" />
-      <feGaussianBlur in="h0" stdDeviation={smooth} result="h" />
-      <feColorMatrix in="h" type="matrix" values="0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 0 1" result="hgrey" />
-      <feComponentTransfer in="hgrey" result="tone">
-        <feFuncR type="linear" slope={br - sr} intercept={sr} />
-        <feFuncG type="linear" slope={bgc - sg} intercept={sg} />
-        <feFuncB type="linear" slope={bbl - sb} intercept={sb} />
-      </feComponentTransfer>
-      <feDiffuseLighting in="h" surfaceScale={ss} diffuseConstant="1" lighting-color="#ffffff" result="diffuse">
-        <feDistantLight azimuth="225" elevation="50" />
-      </feDiffuseLighting>
-      <feComposite in="tone" in2="diffuse" operator="arithmetic" k1="1.35" k2="0" k3="0" k4="0" result="lit" />
-      <feSpecularLighting
-        in="h"
-        surfaceScale={ss}
-        specularConstant={frame.gloss}
-        specularExponent={frame.shininess}
-        lighting-color={frame.specular}
-        result="spec"
-      >
-        <feDistantLight azimuth="225" elevation="50" />
-      </feSpecularLighting>
-      <feComposite in="lit" in2="spec" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="shiny" />
-      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
-      <feColorMatrix in="noise" type="saturate" values="0" result="greynoise" />
-      <feComposite
-        in="shiny"
-        in2="greynoise"
-        operator="arithmetic"
-        k1={frame.grain * 0.5}
-        k2={1 - frame.grain * 0.25}
-        k3="0"
-        k4="0"
-        result="grained"
-      />
-      <feComposite in="grained" in2="SourceAlpha" operator="in" />
-    </filter>
+    <GildFilter id={`${id}-gild`} frame={frame} F={F} region={vb} />
 
     <!-- Inner shadow: the canvas sits recessed behind the frame's sight edge -->
     <filter id={`${id}-recess`} filterUnits="userSpaceOnUse" x={vb.x} y={vb.y} width={vb.w} height={vb.h}>
@@ -194,6 +159,6 @@ const smooth = (F * 0.05).toFixed(2); // rounds the edges between bands
         ))
       }
     </g>
-    <use href={`#${id}-glyphs`} fill={`url(#${id}-paint)`} filter={`url(#${id}-recess)`} />
+    {fills.map((f, i) => <path d={f.d} fill={`url(#${id}-paint-${i})`} filter={`url(#${id}-recess)`} />)}
   </g>
 </svg>

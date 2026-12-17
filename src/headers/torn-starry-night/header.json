@@ -1,0 +1,19 @@
+{
+  "style": "torn-canvas",
+  "text": "Jacob Freedman",
+  "painting": "./painting.jpg",
+  "credit": "Vincent van Gogh, The Starry Night, 1889. Public domain.",
+  "focus": [0.5, 0.33],
+  "zoom": 1.0,
+  "tear": {
+    "margin": 0.12,
+    "gape": 0.11,
+    "lip": 0.025,
+    "roughness": 1,
+    "wobble": 1,
+    "fray": 1,
+    "seed": 3
+  },
+  "frame": "carved-gold",
+  "frameWidth": 0.13
+}

@@ -70,3 +70,26 @@ licence file next to the font. The npm packages under `@fontsource/` contain
 
 The output is one SVG in the page and one image file. No JavaScript runs in the
 reader's browser.
+
+## Torn-canvas headers
+
+A header with `"style": "torn-canvas"` in its header.json draws a framed
+painting with the text torn into the canvas, instead of painted letters.
+`torn-starry-night/` is an example. It needs no font: each letter is built from
+tear lines defined in `tearLetters.ts` (capitals only; lower-case text is drawn
+in capitals). `src/components/TornCanvas.astro` draws each line as a slit that
+gapes open in the middle, with darkness inside, white canvas lips and a few
+fibres across the gap.
+
+The `tear` fields in header.json, all sizes as fractions of the letter height:
+
+| Field | Meaning |
+|---|---|
+| `margin` | Painting beyond the letters on every side. |
+| `gape` | How wide the tears open at their widest. |
+| `lip` | Width of the white canvas lips. |
+| `roughness` | How ragged the tear edges are (0 = smooth). |
+| `wobble` | How much the tears wander and the letters tilt and shift. |
+| `fray` | How many fibres reach across the tears. |
+| `darkness`, `canvasColor` | Colours of the inside of the tears and of the bare canvas. |
+| `seed` | A different random arrangement of the same look. |

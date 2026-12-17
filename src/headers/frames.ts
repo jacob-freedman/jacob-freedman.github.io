@@ -16,14 +16,31 @@
 //   - shininess: larger = tighter, sharper highlights (about 10 to 40)
 //   - gloss:     strength of the highlights (0 to about 1.5)
 //   - grain:     strength of the fine surface texture (0 = smooth)
+//
+// A frame may also have `carving`: ornament cut into some of its bands, for
+// frames drawn around a rectangle (torn-canvas headers). Each entry gives the
+// band's position as [from, to], fractions of the frame width measured from
+// the outer edge. `leaves` is about how many leaves fit in a length equal to
+// the frame width. `smoothing` (optional, default 0.05) rounds the edges of
+// the surface, as a fraction of the frame width; carving needs a small value
+// so the fine detail survives.
 
 export interface FrameBand {
   width: number;
   height: number;
 }
 
+export interface FrameCarving {
+  outerBeads: [number, number];
+  ornament: [number, number];
+  innerBeads: [number, number];
+  leaves: number;
+}
+
 export interface FrameStyle {
   profile: FrameBand[];
+  carving?: FrameCarving;
+  smoothing?: number;
   base: string;
   shade: string;
   specular: string;
@@ -42,6 +59,20 @@ const museumProfile: FrameBand[] = [
   { width: 0.12, height: 0.15 },
 ];
 
+// A carved frame, after Italian Renaissance carved and gilded frames:
+// outer edge -> row of beads -> fillet -> deep band of carved leaves -> fillet
+// -> row of beads -> raised sight lip -> sight edge.
+const carvedProfile: FrameBand[] = [
+  { width: 0.05, height: 0.30 },
+  { width: 0.10, height: 0.30 },
+  { width: 0.03, height: 0.60 },
+  { width: 0.52, height: 0.22 },
+  { width: 0.03, height: 0.60 },
+  { width: 0.09, height: 0.30 },
+  { width: 0.10, height: 0.75 },
+  { width: 0.08, height: 0.20 },
+];
+
 export const frames: Record<string, FrameStyle> = {
   gilded: {
     profile: museumProfile,
@@ -54,6 +85,17 @@ export const frames: Record<string, FrameStyle> = {
   },
   'antique-gold': {
     profile: museumProfile,
+    base: '#b9934c',
+    shade: '#3b2a12',
+    specular: '#f3e2b0',
+    shininess: 12,
+    gloss: 0.6,
+    grain: 0.4,
+  },
+  'carved-gold': {
+    profile: carvedProfile,
+    carving: { outerBeads: [0.05, 0.15], ornament: [0.18, 0.70], innerBeads: [0.73, 0.82], leaves: 4 },
+    smoothing: 0.008,
     base: '#b9934c',
     shade: '#3b2a12',
     specular: '#f3e2b0',

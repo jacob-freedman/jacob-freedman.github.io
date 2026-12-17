@@ -1,0 +1,317 @@
+---
+// Draws a "torn canvas" header: a framed painting with the text torn into it.
+//
+// The letters are not taken from a font. Each letter is a few tear lines (see
+// src/headers/tearLetters.ts), and each line is drawn the way a real tear in a
+// canvas looks: a thin slit that gapes open in the middle and closes to a point
+// at each end, darkness inside, ragged lips of bare white canvas along both
+// edges, and a few fibres reaching across the gap. Small random wobbles in
+// every line, and in each letter's tilt and height, keep it from looking
+// mechanical.
+//
+// Everything is computed when the site is built. The result is a single SVG in
+// the page plus the painting as one image file. No JavaScript runs in the
+// reader's browser. The settings are the `tear` fields in header.json (see
+// src/content.config.ts).
+//
+// Usage:  <TornCanvas header="torn-starry-night" />
+
+import { getEntry } from 'astro:content';
+import { frames } from '../headers/frames';
+import { tearLetters, letterGap, spaceWidth } from '../headers/tearLetters';
+import { placePainting, frameRings, artGeometryCss, carvingShapes } from '../lib/headerArt';
+import GildFilter from './GildFilter.astro';
+
+interface Props {
+  header: string;
+}
+
+const { header } = Astro.props;
+const entry = await getEntry('headers', header);
+if (!entry) {
+  throw new Error(`No header named "${header}". Expected src/headers/${header}/header.json.`);
+}
+const cfg = entry.data;
+const tear = cfg.tear;
+const frame = frames[cfg.frame];
+if (!frame) {
+  throw new Error(
+    `Header "${header}" asks for frame "${cfg.frame}", which is not in src/headers/frames.ts. ` +
+      `Available: ${Object.keys(frames).join(', ')}.`,
+  );
+}
+
+// ---- Random numbers that are the same on every build ----------------------
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = rng(tear.seed);
+// Smooth random wiggle along a line: values in [-1, 1] that change gradually.
+function wiggle() {
+  const knots = Array.from({ length: 512 }, () => rand() * 2 - 1);
+  return (x: number) => {
+    const i = Math.floor(x);
+    const fr = x - i;
+    const a = knots[((i % 512) + 512) % 512];
+    const b = knots[(((i + 1) % 512) + 512) % 512];
+    const s = (1 - Math.cos(Math.PI * fr)) / 2;
+    return a + (b - a) * s;
+  };
+}
+
+// ---- 1. Lay out the letters ------------------------------------------------
+// H is the letter height in SVG units; the SVG scales to fit the page anyway.
+const H = 100;
+const u = H / 10; // one grid unit of tearLetters
+type Pt = [number, number];
+const lines: Pt[][] = [];
+let x = 0;
+let bb = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
+for (const ch of cfg.text.toUpperCase()) {
+  if (ch === ' ') {
+    x += spaceWidth * u;
+    continue;
+  }
+  const letter = tearLetters[ch];
+  if (!letter) throw new Error(`The tear alphabet (src/headers/tearLetters.ts) has no letter "${ch}".`);
+  // Each letter is tilted, shifted and sized a little differently.
+  const tilt = (rand() * 2 - 1) * 0.05 * tear.wobble;
+  const lift = (rand() * 2 - 1) * 0.04 * H * tear.wobble;
+  const size = 1 + (rand() * 2 - 1) * 0.04 * tear.wobble;
+  const cx = (letter.width * u) / 2;
+  const cy = H / 2;
+  for (const t of letter.tears) {
+    const pts = t.map(([gx, gy]): Pt => {
+      const px = (gx * u - cx) * size;
+      const py = (gy * u - cy) * size;
+      return [x + cx + px * Math.cos(tilt) - py * Math.sin(tilt), cy + lift + px * Math.sin(tilt) + py * Math.cos(tilt)];
+    });
+    lines.push(pts);
+    for (const [px, py] of pts) {
+      bb = { x1: Math.min(bb.x1, px), y1: Math.min(bb.y1, py), x2: Math.max(bb.x2, px), y2: Math.max(bb.y2, py) };
+    }
+  }
+  x += (letter.width + letterGap) * u;
+}
+
+// ---- 2. Geometry -------------------------------------------------------------
+// R is the painted canvas: the letters plus a margin of painting on all sides.
+// The frame sits outside R; pad leaves room for the frame and its shadow.
+const M = tear.margin * H;
+const R = { x: bb.x1 - M, y: bb.y1 - M, w: bb.x2 - bb.x1 + 2 * M, h: bb.y2 - bb.y1 + 2 * M };
+const F = cfg.frameWidth * H;
+const pad = F + 0.07 * H;
+const vb = { x: R.x - pad, y: R.y - pad, w: R.w + 2 * pad, h: R.h + 2 * pad };
+const paint = await placePainting(cfg.painting, { x1: R.x, y1: R.y, x2: R.x + R.w, y2: R.y + R.h }, cfg.focus, cfg.zoom);
+const rings = frameRings(frame, F);
+const carving = carvingShapes(frame, R, F);
+// A leaf in its own coordinates, from x = -1 (inner end) to 1, curling to one
+// side like a carved scroll; a negative width mirrors it.
+const leafPath = 'M -1 0.1 C -0.7 -0.75 0.55 -0.85 1 -0.25 C 0.75 0.1 0.2 0.05 0 0.3 C -0.3 0.55 -0.75 0.5 -1 0.1 Z';
+const geometryCss = artGeometryCss(R.y - F, R.y + R.h + F, vb);
+
+// ---- 3. Turn each tear line into a slit -------------------------------------
+const gapeMax = tear.gape * H; // widest opening of a tear
+const lipMax = tear.lip * H; // width of the white canvas lips
+const step = 1.2; // spacing of points along a tear
+const f = (n: number) => n.toFixed(2);
+const poly = (pts: Pt[]) => 'M' + pts.map(([a, b]) => `${f(a)} ${f(b)}`).join('L') + 'Z';
+
+interface Slit {
+  gap: string; // the dark opening
+  upperLip: string; // lit lip (faces the lamp above)
+  lowerLip: string; // shaded lip
+  fibres: string[];
+}
+const slits: Slit[] = lines.map((line) => {
+  // Points every `step` units, keeping the corners, plus a short run past each
+  // end where the canvas is cut but has not opened (only the white line shows).
+  const ext = 0.04 * H;
+  const first = line[0];
+  const second = line[1];
+  const d0 = Math.hypot(second[0] - first[0], second[1] - first[1]);
+  const last = line[line.length - 1];
+  const prev = line[line.length - 2];
+  const d1 = Math.hypot(last[0] - prev[0], last[1] - prev[1]);
+  const path: Pt[] = [
+    [first[0] - ((second[0] - first[0]) / d0) * ext, first[1] - ((second[1] - first[1]) / d0) * ext],
+    ...line,
+    [last[0] + ((last[0] - prev[0]) / d1) * ext, last[1] + ((last[1] - prev[1]) / d1) * ext],
+  ];
+  const pts: Pt[] = [];
+  for (let i = 0; i < path.length - 1; i++) {
+    const [ax, ay] = path[i];
+    const [bx, by] = path[i + 1];
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / step));
+    for (let k = 0; k < n; k++) pts.push([ax + ((bx - ax) * k) / n, ay + ((by - ay) * k) / n]);
+  }
+  pts.push(path[path.length - 1]);
+
+  const s: number[] = [0];
+  for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = s[s.length - 1];
+
+  const drift = wiggle(); // slow sideways wander of the whole tear
+  const open = wiggle(); // how far it gapes, along its length
+  const ragA = wiggle(); // fine raggedness of each edge
+  const ragB = wiggle();
+  const lipA = wiggle(); // width of each lip
+  const lipB = wiggle();
+  const strength = 0.6 + 0.4 * rand(); // some tears gape more than others
+  const share = 0.35 + 0.3 * rand(); // how the opening splits between the two edges
+
+  const upper: Pt[] = [];
+  const lower: Pt[] = [];
+  const upperOut: Pt[] = [];
+  const lowerOut: Pt[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(pts.length - 1, i + 1)];
+    let tx = b[0] - a[0];
+    let ty = b[1] - a[1];
+    const tl = Math.hypot(tx, ty) || 1;
+    tx /= tl;
+    ty /= tl;
+    // A consistent side for each edge along the whole tear.
+    const nx = -ty;
+    const ny = tx;
+    const t = (s[i] - ext) / (L - 2 * ext); // 0..1 along the tear proper
+    const inside = t > 0 && t < 1;
+    const bulge = inside ? Math.pow(Math.sin(Math.PI * t), 0.65) : 0;
+    const g = Math.max(0, gapeMax * strength * bulge * (0.55 + 0.45 * open(s[i] / 18)));
+    const w = drift(s[i] / 45) * 0.6 * tear.wobble; // slight, so slashes stay nearly straight
+    const cx = pts[i][0] + nx * w;
+    const cy = pts[i][1] + ny * w;
+    const rough = tear.roughness * 0.45;
+    const gu = g * share + (g > 0.2 ? ragA(s[i] / 1.1) * rough : 0);
+    const gl = g * (1 - share) + (g > 0.2 ? ragB(s[i] / 1.3) * rough : 0);
+    const over = t < 0 ? -t : t - 1; // how far past the end, in units of the tear's length
+    const taper = inside ? 1 : Math.max(0, 1 - (over * (L - 2 * ext)) / ext);
+    const lu = lipMax * (0.45 + 0.55 * (lipA(s[i] / 3.5) * 0.5 + 0.5)) * taper;
+    const ll = lipMax * (0.45 + 0.55 * (lipB(s[i] / 3.5) * 0.5 + 0.5)) * taper;
+    upper.push([cx + nx * gu, cy + ny * gu]);
+    lower.push([cx - nx * gl, cy - ny * gl]);
+    upperOut.push([cx + nx * (gu + lu), cy + ny * (gu + lu)]);
+    lowerOut.push([cx - nx * (gl + ll), cy - ny * (gl + ll)]);
+  }
+
+  // Fibres: short threads from one lip reaching part way across the gap.
+  const fibres: string[] = [];
+  const count = Math.round((tear.fray * L) / 14);
+  for (let k = 0; k < count; k++) {
+    const i = Math.floor(pts.length * (0.15 + 0.7 * rand()));
+    const [ux, uy] = upper[i];
+    const [lx, ly] = lower[i];
+    const reach = 0.3 + 0.6 * rand();
+    const fromUpper = rand() < 0.5;
+    const [sx, sy] = fromUpper ? [ux, uy] : [lx, ly];
+    const [ex, ey] = fromUpper ? [ux + (lx - ux) * reach, uy + (ly - uy) * reach] : [lx + (ux - lx) * reach, ly + (uy - ly) * reach];
+    const slant = (rand() - 0.5) * 2;
+    fibres.push(`M${f(sx)} ${f(sy)}Q${f((sx + ex) / 2 + slant)} ${f((sy + ey) / 2)} ${f(ex)} ${f(ey)}`);
+  }
+
+  return {
+    gap: poly([...upper, ...lower.slice().reverse()]),
+    upperLip: poly([...upperOut, ...upper.slice().reverse()]),
+    lowerLip: poly([...lower, ...lowerOut.slice().reverse()]),
+    fibres,
+  };
+});
+
+const id = `tc-${header}`;
+---
+
+<style is:inline set:html={geometryCss}></style>
+<svg
+  class="painted-name"
+  viewBox={`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`}
+  role="img"
+  aria-label={cfg.text}
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title>{cfg.text}</title>
+  <desc>{`The name torn into a painting: ${cfg.credit}`}</desc>
+  <defs>
+    <clipPath id={`${id}-canvas-area`}>
+      <rect x={R.x} y={R.y} width={R.w} height={R.h} />
+    </clipPath>
+
+    <pattern id={`${id}-paint`} patternUnits="userSpaceOnUse" x={paint.px} y={paint.py} width={paint.pw} height={paint.ph}>
+      <image href={paint.src} width={paint.pw} height={paint.ph} preserveAspectRatio="none" />
+    </pattern>
+
+    <!-- The lips stand slightly proud of the painting and cast a faint shadow -->
+    <filter id={`${id}-lift`} filterUnits="userSpaceOnUse" x={vb.x} y={vb.y} width={vb.w} height={vb.h}>
+      <feDropShadow dx="0.3" dy="0.6" stdDeviation="0.5" flood-color="#000" flood-opacity="0.55" />
+    </filter>
+
+    <!-- Carving heights: high (light) in the middle of each shape, low at its rim -->
+    <radialGradient id={`${id}-dome`}>
+      <stop offset="0" stop-color="rgb(250,250,250)" />
+      <stop offset="0.65" stop-color="rgb(185,185,185)" />
+      <stop offset="1" stop-color="rgb(80,80,80)" />
+    </radialGradient>
+
+    <!-- Lit gilded surface of the frame, from the grey height map -->
+    <GildFilter id={`${id}-gild`} frame={frame} F={F} region={vb} />
+
+    <!-- Soft shadow of the whole frame on the wall (the page) -->
+    <filter id={`${id}-wall`} filterUnits="userSpaceOnUse" x={vb.x} y={vb.y} width={vb.w} height={vb.h}>
+      <feDropShadow dx={H * 0.012} dy={H * 0.02} stdDeviation={H * 0.018} flood-color="#000000" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <g filter={`url(#${id}-wall)`}>
+    <!-- The frame: strokes centred on the canvas edge; the canvas covers their inner half. -->
+    <g filter={`url(#${id}-gild)`}>
+      {
+        rings.map((r) => (
+          <rect
+            x={R.x}
+            y={R.y}
+            width={R.w}
+            height={R.h}
+            fill="none"
+            stroke={`rgb(${r.grey},${r.grey},${r.grey})`}
+            stroke-width={r.width.toFixed(2)}
+          />
+        ))
+      }
+      {carving.beads.map((b) => <circle cx={f(b.x)} cy={f(b.y)} r={f(b.r)} fill={`url(#${id}-dome)`} />)}
+      {
+        carving.leaves.map((l) => (
+          <g transform={`translate(${f(l.x)} ${f(l.y)}) rotate(${f(l.angle)}) scale(${f(l.long)} ${f(l.wide)})`}>
+            <path d={leafPath} fill={`url(#${id}-dome)`} />
+            <path d="M -0.75 0.05 Q 0 -0.35 0.8 -0.3" fill="none" stroke="rgb(70,70,70)" stroke-width="0.6" vector-effect="non-scaling-stroke" />
+          </g>
+        ))
+      }
+      {carving.bosses.map((b) => <circle cx={f(b.x)} cy={f(b.y)} r={f(b.r)} fill={`url(#${id}-dome)`} />)}
+    </g>
+
+    <g clip-path={`url(#${id}-canvas-area)`}>
+      <rect x={R.x} y={R.y} width={R.w} height={R.h} fill={`url(#${id}-paint)`} />
+      <g filter={`url(#${id}-lift)`}>
+        {
+          slits.map((sl) => (
+            <g>
+              <path d={sl.gap} fill={tear.darkness} />
+              <path d={sl.upperLip} fill={tear.canvasColor} />
+              <path d={sl.lowerLip} fill={tear.canvasColor} fill-opacity="0.72" />
+              {sl.fibres.map((fd) => (
+                <path d={fd} fill="none" stroke={tear.canvasColor} stroke-width="0.35" stroke-opacity="0.85" stroke-linecap="round" />
+              ))}
+            </g>
+          ))
+        }
+      </g>
+    </g>
+  </g>
+</svg>

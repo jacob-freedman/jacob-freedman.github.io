@@ -1,0 +1,22 @@
+---
+// Draws the header named by `header` (a folder in src/headers/) in the style
+// its header.json asks for: painted letters, or a torn canvas.
+//
+// Usage:  <HomeHeader header={homeHeader} />
+
+import { getEntry } from 'astro:content';
+import PaintedName from './PaintedName.astro';
+import TornCanvas from './TornCanvas.astro';
+
+interface Props {
+  header: string;
+}
+
+const { header } = Astro.props;
+const entry = await getEntry('headers', header);
+if (!entry) {
+  throw new Error(`No header named "${header}". Expected src/headers/${header}/header.json.`);
+}
+---
+
+{entry.data.style === 'torn-canvas' ? <TornCanvas header={header} /> : <PaintedName header={header} />}

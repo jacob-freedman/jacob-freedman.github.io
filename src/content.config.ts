@@ -54,9 +54,14 @@ const headers = defineCollection({
   }),
   schema: ({ image }) =>
     z.object({
+      // Which kind of header to draw:
+      //   painted-letters: the letters are filled with the painting and framed.
+      //   torn-canvas: a framed painting with the text torn through the canvas.
+      style: z.enum(['painted-letters', 'torn-canvas']).default('painted-letters'),
       text: z.string(),
-      // A font file in src/headers/fonts/ (.woff, .ttf or .otf; not .woff2).
-      font: z.string(),
+      // painted-letters only: a font file in src/headers/fonts/ (.woff, .ttf
+      // or .otf; not .woff2). torn-canvas draws its own letters as tears.
+      font: z.string().optional(),
       // Extra space between letters, as a fraction of the letter height.
       letterSpacing: z.number().default(0.05),
       painting: image(),
@@ -66,6 +71,45 @@ const headers = defineCollection({
       focus: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).default([0.5, 0.5]),
       // 1 = the painting is scaled to just cover the whole name. Larger zooms in.
       zoom: z.number().min(1).default(1),
+      // Optional: a different painting for particular words of `text`, keyed
+      // by the word, e.g. { "Jake": { "painting": "./other.jpg", ... } }.
+      // Each word's painting is scaled to cover just that word; focus and
+      // zoom work as above but relative to the word. Other words use
+      // `painting`.
+      wordPaintings: z
+        .record(
+          z.string(),
+          z.object({
+            painting: image(),
+            credit: z.string(),
+            focus: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]).default([0.5, 0.5]),
+            zoom: z.number().min(1).default(1),
+          }),
+        )
+        .default({}),
+      // torn-canvas only: how the painting and the tears look. Sizes are
+      // fractions of the letter height.
+      tear: z
+        .object({
+          // Painting beyond the letters on every side.
+          margin: z.number().default(0.12),
+          // How wide the tears gape open at their widest.
+          gape: z.number().default(0.11),
+          // Width of the white canvas lips along each tear.
+          lip: z.number().default(0.025),
+          // How ragged the tear edges are (0 = smooth).
+          roughness: z.number().default(1),
+          // How much the tears wander and the letters tilt and shift (0 = none).
+          wobble: z.number().default(1),
+          // How many canvas fibres reach across the tears (0 = none).
+          fray: z.number().default(1),
+          // What shows through the tears, and the colour of the bare canvas.
+          darkness: z.string().default('#060607'),
+          canvasColor: z.string().default('#ece6da'),
+          // Changes the random details of the tears without changing their look.
+          seed: z.number().int().default(3),
+        })
+        .default({}),
       // A frame style name from src/headers/frames.ts.
       frame: z.string().default('gilded'),
       // Total width of the frame moulding, as a fraction of the letter height.

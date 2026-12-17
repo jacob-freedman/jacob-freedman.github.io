@@ -1,0 +1,22 @@
+---
+// A small museum wall label: the title of the work and when it was made, with
+// a few lines about it underneath (passed in as the slot content).
+// Its look is set by the "Plaque" variables in src/styles/global.css.
+//
+// Usage:
+//   <Plaque title="Portrait of Jacob Freedman" date="1999">
+//     <p>A few lines about the work.</p>
+//   </Plaque>
+
+interface Props {
+  title: string;
+  date: string;
+}
+
+const { title, date } = Astro.props;
+---
+
+<aside class="plaque">
+  <p class="plaque-heading"><cite class="plaque-title">{title}</cite>, {date}</p>
+  <slot />
+</aside>

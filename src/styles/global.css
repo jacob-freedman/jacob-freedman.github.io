@@ -22,26 +22,50 @@
   */
 
   /* ---- Museum wall and picture lamp (home page) ----
-     cqw = 1% of the width of the exhibit (the area holding the name), so
-     the lamp scales with the name. */
-  --wall-color: #1c1c1e;            /* charcoal grey */
+     cqw = 1% of the width of the name, so the lamp scales with the name. */
+  --wall-color: #121213;            /* near-black, the same as the plaque */
   --wall-top-space: 0;              /* space above the lamp at the top of the page */
   --name-width: 66vw;               /* about two-thirds of the window */
 
   --light-color: #ffd29a;           /* warm, incandescent-style light */
-  --lamp-glow-strength: 38%;        /* brightness of the light pool, 0% to 100% */
-  --lamp-glow-width: 100cqw;        /* width of the light pool */
-  --lamp-glow-height: 32cqw;        /* how far down the light pool reaches */
+  --lamp-glow-strength: 20%;        /* brightness of the light pool, 0% to 100% */
+  --lamp-glow-width: 130cqw;        /* width of the light pool */
+  --lamp-glow-reach: 0.2;           /* the light fades to nothing this far below the painting, as a fraction of the painting's height */
 
   --brass: #b08d57;
   --brass-highlight: #f1d9a0;
   --brass-shadow: #4a3618;
-  --lamp-width: 60cqw;              /* length of the lamp hood */
-  --lamp-hood-height: 1.7cqw;       /* thickness of the hood */
+  --lamp-width: 96cqw;              /* length of the lamp hood (about the name's length) */
+  --lamp-hood-height: 0.9cqw;       /* thickness of the hood */
   --lamp-plate-width: 2.2cqw;       /* wall plate the arm is mounted on */
   --lamp-plate-height: 0.8cqw;
   --lamp-arm-length: 1.6cqw;        /* from the wall plate down to the hood */
   --lamp-gap: 1cqw;                 /* space between the lamp and the frame */
+  --lamp-raise: 0;                  /* how far the lamp's top sits above the page edge;
+                                       the name and plaque move up with it */
+  --lamp-support-1-x: 18%;          /* centres of the supports, across the name */
+  --lamp-support-2-x: 50%;
+  --lamp-support-3-x: 82%;
+
+  /* ---- Plaque (museum wall label beside the name) ---- */
+  --plaque-gap: 3vw;                /* space between the name and the plaque */
+  --plaque-width: 22vw;
+  --plaque-background: #2b3038;     /* slate grey, lighter than the wall */
+  --plaque-title-color: #e8e2d4;    /* off-white */
+  --plaque-text-color: #a8a090;     /* muted warm grey, for the details */
+  --plaque-rule-color: #b9934c;     /* thin gold line inside the edge (antique gold) */
+  --plaque-rule-width: 1px;
+  --plaque-rule-inset: 0.35vw;      /* distance of the gold line from the edge */
+  --plaque-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --plaque-font-size: 0.7vw;        /* in vw like the plaque itself, so the text always fits */
+  --plaque-padding: 0.7vw 1.1vw;    /* space between the edge and the text */
+  /* The plaque's height and position come from the header artwork: its top
+     and bottom line up with the top and bottom of the letters (outer edges of
+     their gold frames), or of the framed painting. See .plaque below. */
+  /* Makes the plaque stand off the wall: a shadow below and to the right,
+     and a faint lit edge along the top. */
+  --plaque-shadow: 0.15vw 0.3vw 0.6vw rgb(0 0 0 / 0.7),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
 }
 
 /* ---- Functional rules (not design choices) ---- */
@@ -82,23 +106,40 @@ body.gallery .home-title {
   margin: 0;
 }
 
-/* The exhibit: the lamp above, the painted name below it. */
+/* The exhibit: the name (with its lamp above) and the plaque, side by side
+   and centred together at the top of the page. */
 .exhibit {
-  container-type: inline-size; /* lets the cqw unit refer to this box's width */
-  --lamp-height: calc(var(--lamp-plate-height) + var(--lamp-arm-length) + var(--lamp-hood-height));
-  position: relative;
-  width: var(--name-width);
-  margin: 0 auto;
-  padding-top: calc(var(--lamp-height) + var(--lamp-gap));
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--plaque-gap);
 }
 
-/* A zero-width anchor at the horizontal centre; the lamp parts centre on it. */
+.exhibit-piece {
+  container-type: inline-size; /* lets the cqw unit refer to this box's width */
+  width: var(--name-width);
+}
+
+/* The lamp takes up the space above the name. Its parts are positioned from
+   its horizontal centre. */
 .lamp {
+  --lamp-height: calc(var(--lamp-plate-height) + var(--lamp-arm-length) + var(--lamp-hood-height));
+  position: relative;
+  height: calc(var(--lamp-height) + var(--lamp-gap));
+  margin-top: calc(-1 * var(--lamp-raise));
+}
+
+/* Each support is a zero-width anchor at its position; its plate and arm
+   centre on it. */
+.lamp-support {
   position: absolute;
   top: 0;
-  left: 50%;
   width: 0;
+  height: 100%;
 }
+.lamp-support-1 { left: var(--lamp-support-1-x); }
+.lamp-support-2 { left: var(--lamp-support-2-x); }
+.lamp-support-3 { left: var(--lamp-support-3-x); }
 
 .lamp-plate,
 .lamp-arm,
@@ -133,7 +174,7 @@ body.gallery .home-title {
 
 .lamp-hood {
   top: calc(var(--lamp-plate-height) + var(--lamp-arm-length));
-  left: calc(var(--lamp-width) / -2);
+  left: calc(50% - var(--lamp-width) / 2);
   width: var(--lamp-width);
   height: var(--lamp-hood-height);
   border-radius: calc(var(--lamp-hood-height) / 2);
@@ -146,9 +187,15 @@ body.gallery .home-title {
 .lamp-glow {
   position: absolute;
   top: var(--lamp-height);
-  left: calc(var(--lamp-glow-width) / -2);
+  left: calc(50% - var(--lamp-glow-width) / 2);
   width: var(--lamp-glow-width);
-  height: var(--lamp-glow-height);
+  /* From the bottom of the hood: down to the top of the header picture, through
+     the framed painting, and on by the reach. The header publishes the
+     painting's position as fractions of the name's width (100cqw). */
+  height: calc(
+    var(--lamp-gap) +
+      100cqw * (var(--header-art-above) + var(--header-art-height) * (1 + var(--lamp-glow-reach)))
+  );
   /* The ellipse's centre sits slightly above the box, so the pool starts
      about as wide as the hood and spreads as it falls. */
   background: radial-gradient(
@@ -161,6 +208,40 @@ body.gallery .home-title {
   mix-blend-mode: screen;
   pointer-events: none;
   z-index: 1;
+}
+
+/* The plaque: a dark wall label standing slightly off the wall, with a thin
+   gold line just inside its edge. */
+.plaque {
+  flex: none;
+  width: var(--plaque-width);
+  box-sizing: border-box;
+  /* The header publishes these measurements of its artwork (artGeometryCss in src/lib/headerArt.ts). */
+  height: calc(var(--name-width) * var(--header-art-height));
+  margin-bottom: calc(var(--name-width) * var(--header-art-below));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--plaque-padding);
+  background: var(--plaque-background);
+  box-shadow: var(--plaque-shadow);
+  outline: var(--plaque-rule-width) solid var(--plaque-rule-color);
+  outline-offset: calc(-1 * var(--plaque-rule-inset)); /* draws the line inside the edge */
+  color: var(--plaque-text-color);
+  font-family: var(--plaque-font);
+  font-size: var(--plaque-font-size);
+  line-height: 1.45;
+}
+.plaque p {
+  margin: 0;
+}
+.plaque .plaque-heading {
+  color: var(--plaque-title-color);
+  margin-bottom: 0.6em;
+}
+.plaque-title {
+  font-style: italic;
+  font-weight: bold;
 }
 
 /* Make drafts obvious in local preview. */

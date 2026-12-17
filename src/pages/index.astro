@@ -5,8 +5,9 @@
 // lists of recent notes and essays.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NoteCard from '../components/NoteCard.astro';
-import PaintedName from '../components/PaintedName.astro';
+import HomeHeader from '../components/HomeHeader.astro';
 import Exhibit from '../components/Exhibit.astro';
+import Plaque from '../components/Plaque.astro';
 import { getPublished } from '../lib/collections';
 import { homeHeader } from '../site.config';
 import { url } from '../lib/paths';
@@ -18,9 +19,12 @@ const essays = (await getPublished('essays')).slice(0, 5);
 ---
 
 <BaseLayout title="Jake Freedman" gallery={!showSections}>
-  <h1 class="home-title">
-    <Exhibit><PaintedName header={homeHeader} /></Exhibit>
-  </h1>
+  <Exhibit>
+    <h1 class="home-title"><HomeHeader header={homeHeader} /></h1>
+    <Plaque slot="plaque" title="Portrait of Jacob Freedman" date="1999">
+      <p>Engineer. PhD student in integrated photonics at the University of Colorado Boulder. Builds devices that guide light on chips.</p>
+    </Plaque>
+  </Exhibit>
 
   {
     showSections && (

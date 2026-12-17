@@ -1,0 +1,19 @@
+# Installed libraries. Recreated by `npm install`.
+node_modules/
+
+# Build output. Recreated by `npm run build`.
+dist/
+
+# Astro's generated type cache.
+.astro/
+
+# Local secrets, if any are ever added.
+.env
+.env.*
+
+# OS clutter
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/

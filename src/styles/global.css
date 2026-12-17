@@ -1,0 +1,50 @@
+/*
+  Site-wide styles.
+
+  The site is deliberately close to browser-default styling for now.
+  Design decisions are made here, by Jake, in step 4 of the plan.
+
+  Convention: put every design value (fonts, sizes, colors, widths, spacing)
+  in the :root block below as a CSS variable, and use the variables
+  everywhere else. Then most design changes are a one-line edit.
+*/
+
+:root {
+  /* Design tokens: fill these in when designing the site. Examples:
+  --font-body: ...;
+  --font-heading: ...;
+  --font-size-base: ...;
+  --measure: ...;          (maximum line length of body text)
+  --color-text: ...;
+  --color-background: ...;
+  --color-accent: ...;
+  --space-unit: ...;
+  */
+}
+
+/* ---- Functional rules (not design choices) ---- */
+
+/* Keep figures inside the page width. */
+img,
+svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Wide display equations scroll sideways instead of breaking the page. */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* The painted-name header scales to the width of its container. */
+.painted-name {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Make drafts obvious in local preview. */
+.draft-flag {
+  font-weight: bold;
+}

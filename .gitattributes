@@ -1,0 +1,6 @@
+# Store text files with LF line endings in the repo so Windows and
+# other machines do not produce whole-file diffs from line endings.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary

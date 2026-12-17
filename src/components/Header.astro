@@ -1,0 +1,19 @@
+---
+// Site header and main navigation.
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/notes', label: 'Notes' },
+  { href: '/essays', label: 'Essays' },
+  { href: '/about', label: 'About' },
+];
+---
+
+<header class="site-header">
+  <nav>
+    <ul>
+      {links.map((link) => (
+        <li><a href={link.href}>{link.label}</a></li>
+      ))}
+    </ul>
+  </nav>
+</header>

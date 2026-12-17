@@ -1,0 +1,38 @@
+---
+// Page layout for a single essay.
+import BaseLayout from './BaseLayout.astro';
+import { formatDate } from '../lib/collections';
+
+interface Props {
+  title: string;
+  date: Date;
+  updated?: Date;
+  tags: string[];
+  draft: boolean;
+  summary?: string;
+  // Link back to the note this essay grew from, if it is published.
+  grownFrom?: { href: string; title: string };
+}
+
+const { title, date, updated, tags, draft, summary, grownFrom } = Astro.props;
+---
+
+<BaseLayout title={title} description={summary}>
+  <article class="essay">
+    <header>
+      {draft && <p class="draft-flag">Draft (not shown on the public site)</p>}
+      <h1>{title}</h1>
+      <p class="meta">
+        <time datetime={date.toISOString()}>{formatDate(date)}</time>
+        {updated && <span> · updated {formatDate(updated)}</span>}
+        {tags.length > 0 && <span> · {tags.join(', ')}</span>}
+      </p>
+      {grownFrom && (
+        <p class="grown-from">
+          Grew out of the note <a href={grownFrom.href}>{grownFrom.title}</a>.
+        </p>
+      )}
+    </header>
+    <slot />
+  </article>
+</BaseLayout>

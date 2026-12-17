@@ -1,0 +1,36 @@
+---
+// Home page: yoursite.com/
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NoteCard from '../components/NoteCard.astro';
+import PaintedName from '../components/PaintedName.astro';
+import { getPublished } from '../lib/collections';
+import { homeHeader } from '../site.config';
+
+const notes = (await getPublished('notes')).slice(0, 5);
+const essays = (await getPublished('essays')).slice(0, 5);
+---
+
+<BaseLayout title="Jake Freedman">
+  <h1 class="home-title"><PaintedName header={homeHeader} /></h1>
+  <p>Placeholder introduction. Edit src/pages/index.astro.</p>
+
+  <section>
+    <h2>Recent notes</h2>
+    <ul class="entry-list">
+      {notes.map((n) => (
+        <NoteCard href={`/notes/${n.id}`} title={n.data.title} date={n.data.date} summary={n.data.summary} draft={n.data.draft} />
+      ))}
+    </ul>
+    <p><a href="/notes">All notes</a></p>
+  </section>
+
+  <section>
+    <h2>Essays</h2>
+    <ul class="entry-list">
+      {essays.map((e) => (
+        <NoteCard href={`/essays/${e.id}`} title={e.data.title} date={e.data.date} summary={e.data.summary} draft={e.data.draft} />
+      ))}
+    </ul>
+    <p><a href="/essays">All essays</a></p>
+  </section>
+</BaseLayout>

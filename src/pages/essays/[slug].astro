@@ -1,0 +1,28 @@
+---
+// One page per essay: yoursite.com/essays/<folder-name>
+import EssayLayout from '../../layouts/EssayLayout.astro';
+import { getEntry, render } from 'astro:content';
+import { getPublished } from '../../lib/collections';
+
+export async function getStaticPaths() {
+  const essays = await getPublished('essays');
+  return essays.map((essay) => ({ params: { slug: essay.id }, props: { essay } }));
+}
+
+const { essay } = Astro.props;
+const { Content } = await render(essay);
+
+// If the essay names the note it grew from, link to that note,
+// but only if the note itself is visible (not a draft in the public build).
+let grownFrom: { href: string; title: string } | undefined;
+if (essay.data.grownFrom) {
+  const note = await getEntry(essay.data.grownFrom);
+  if (note && (import.meta.env.DEV || !note.data.draft)) {
+    grownFrom = { href: `/notes/${note.id}`, title: note.data.title };
+  }
+}
+---
+
+<EssayLayout {...essay.data} grownFrom={grownFrom}>
+  <Content />
+</EssayLayout>

@@ -1,0 +1,17 @@
+---
+// List of all notes: yoursite.com/notes
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NoteCard from '../../components/NoteCard.astro';
+import { getPublished } from '../../lib/collections';
+
+const notes = await getPublished('notes');
+---
+
+<BaseLayout title="Notes">
+  <h1>Notes</h1>
+  <ul class="entry-list">
+    {notes.map((n) => (
+      <NoteCard href={`/notes/${n.id}`} title={n.data.title} date={n.data.date} summary={n.data.summary} draft={n.data.draft} />
+    ))}
+  </ul>
+</BaseLayout>

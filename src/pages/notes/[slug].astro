@@ -1,0 +1,19 @@
+---
+// One page per note: yoursite.com/notes/<filename>
+// Astro runs getStaticPaths once at build time to learn which pages to make.
+import NoteLayout from '../../layouts/NoteLayout.astro';
+import { render } from 'astro:content';
+import { getPublished } from '../../lib/collections';
+
+export async function getStaticPaths() {
+  const notes = await getPublished('notes');
+  return notes.map((note) => ({ params: { slug: note.id }, props: { note } }));
+}
+
+const { note } = Astro.props;
+const { Content } = await render(note);
+---
+
+<NoteLayout {...note.data}>
+  <Content />
+</NoteLayout>

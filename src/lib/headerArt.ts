@@ -144,3 +144,13 @@ export function carvingShapes(frame: FrameStyle, R: { x: number; y: number; w: n
   }
   return { beads, leaves, bosses };
 }
+
+// Size of a framed picture: the canvas is 100 units wide with the image's
+// proportions (4:3 when there is no image), and the frame adds F all round.
+// `ratio` is the whole framed picture's width / height.
+export function framedBox(img: ImageMetadata | undefined, frameWidth: number) {
+  const W = 100;
+  const H = img ? (W * img.height) / img.width : W * 0.75;
+  const F = frameWidth * W;
+  return { W, H, F, ratio: (W + 2 * F) / (H + 2 * F) };
+}

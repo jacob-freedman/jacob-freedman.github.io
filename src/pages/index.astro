@@ -8,6 +8,7 @@ import NoteCard from '../components/NoteCard.astro';
 import HomeHeader from '../components/HomeHeader.astro';
 import Exhibit from '../components/Exhibit.astro';
 import Plaque from '../components/Plaque.astro';
+import EssayGallery from '../components/EssayGallery.astro';
 import { getPublished } from '../lib/collections';
 import { homeHeader } from '../site.config';
 import { url } from '../lib/paths';
@@ -22,7 +23,8 @@ const credits = headerEntry
   : [];
 
 const notes = (await getPublished('notes')).slice(0, 5);
-const essays = (await getPublished('essays')).slice(0, 5);
+const allEssays = await getPublished('essays');
+const essays = allEssays.slice(0, 5);
 ---
 
 <BaseLayout title="Jake Freedman" gallery={!showSections}>
@@ -32,6 +34,7 @@ const essays = (await getPublished('essays')).slice(0, 5);
       <p>Engineer. PhD student in integrated photonics at the University of Colorado Boulder. Builds devices that guide light on chips.</p>
     </Plaque>
   </Exhibit>
+  <EssayGallery essays={allEssays} />
 
   {
     showSections && (

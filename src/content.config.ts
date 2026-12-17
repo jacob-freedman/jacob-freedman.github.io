@@ -31,7 +31,7 @@ const essays = defineCollection({
     base: './src/content/essays',
     generateId: ({ entry }) => entry.replace(/\/index\.md$/, ''),
   }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     title: z.string(),
     date: z.coerce.date(),
     updated: z.coerce.date().optional(),
@@ -41,6 +41,10 @@ const essays = defineCollection({
     // Optional: the note this essay grew out of, given by the note's
     // filename without ".md". The build fails if that note does not exist.
     grownFrom: reference('notes').optional(),
+    // Optional: the painting that hangs for this essay in the home-page
+    // gallery, an image file in the essay's folder, and its credit line.
+    painting: image().optional(),
+    paintingCredit: z.string().optional(),
   }),
 });
 

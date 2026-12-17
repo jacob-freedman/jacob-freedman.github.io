@@ -52,6 +52,16 @@
   --lamp-support-3-x: 62.5%;
   --lamp-support-4-x: 87.5%;
 
+  /* ---- Essay gallery (home page, below the name) ----
+     Each essay: a framed painting with its own lamp, its plaque beneath. */
+  --gallery-top-space: 6vw;         /* between the name and the first row of essays */
+  --gallery-bottom-space: 6vw;      /* below the last row */
+  --gallery-painting-width: 25vw;   /* about a quarter of the window; three to a row */
+  --gallery-column-gap: 4vw;
+  --gallery-row-gap: 5vw;
+  --gallery-plaque-gap: 1.2vw;      /* between a painting and its plaque */
+  --gallery-painting-shadow: 0.15vw 0.3vw 0.6vw rgb(0 0 0 / 0.7);
+
   /* ---- Plaque (museum wall label beside the name) ---- */
   --plaque-gap: 3vw;                /* space between the name and the plaque */
   --plaque-width: 22vw;
@@ -107,6 +117,7 @@ body.gallery {
 
 body.gallery main {
   padding-top: var(--wall-top-space);
+  padding-bottom: var(--gallery-bottom-space);
 }
 
 /* Remove the browser's default heading margin so the name sits at the top. */
@@ -349,6 +360,67 @@ body.gallery .home-title {
     var(--art-x1) var(--art-y1), var(--art-x2) var(--art-y1),
     var(--art-x2) var(--art-y2), var(--art-x1) var(--art-y2)
   );
+}
+
+/* ---- Essay gallery ---- */
+
+/* Rows of essays, centred, at most three to a row. */
+.essay-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--gallery-row-gap) var(--gallery-column-gap);
+  max-width: calc(3 * var(--gallery-painting-width) + 2 * var(--gallery-column-gap));
+  margin: var(--gallery-top-space) auto 0;
+}
+
+/* One essay: lamp, framed painting, plaque. The whole piece is a link.
+   --art-ratio (width / height of the framed painting) is set per essay. */
+.essay-piece {
+  --art-h: calc(var(--gallery-painting-width) / var(--art-ratio));
+  display: block;
+  width: var(--gallery-painting-width);
+  color: inherit;
+  text-decoration: none;
+}
+
+.framed-painting {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(var(--gallery-painting-shadow));
+}
+
+/* The lamp over an essay has one support, centred. */
+.essay-piece .lamp-support {
+  left: 50%;
+}
+
+/* Its light and shading cover the framed painting below it. */
+.essay-piece .lamp-glow,
+.essay-piece .lamp-shade {
+  height: calc(var(--lamp-gap) + var(--art-h) * (1 + var(--lamp-glow-reach)));
+}
+.essay-piece .lamp-shade {
+  /* top, right, bottom, left: from the light's box in to the framed painting */
+  clip-path: inset(
+    var(--lamp-gap)
+      calc(var(--lamp-glow-spill) - var(--lamp-inset))
+      calc(var(--art-h) * var(--lamp-glow-reach))
+      calc(var(--lamp-glow-spill) - var(--lamp-inset))
+  );
+}
+
+/* The essay's plaque: as wide as the painting, as tall as its text. */
+.essay-piece .plaque {
+  width: 100%;
+  height: auto;
+  margin: var(--gallery-plaque-gap) 0 0;
+}
+.essay-piece .plaque .plaque-credit {
+  position: static;
+  margin-top: 0.6em;
 }
 
 /* The plaque: a dark wall label standing slightly off the wall, with a thin

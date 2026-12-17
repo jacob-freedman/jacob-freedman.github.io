@@ -22,31 +22,35 @@
   */
 
   /* ---- Museum wall and picture lamp (home page) ----
-     cqw = 1% of the width of the name, so the lamp scales with the name. */
+     --lamp-unit is 1% of the width of the name, so the lamp scales with the
+     name. The lamp spans the name and the plaque together. */
   --wall-color: #121213;            /* near-black, the same as the plaque */
   --wall-top-space: 0;              /* space above the lamp at the top of the page */
   --name-width: 66vw;               /* about two-thirds of the window */
+  --lamp-unit: calc(var(--name-width) / 100);
 
   --light-color: #ffd29a;           /* warm, incandescent-style light */
-  --lamp-glow-strength: 20%;        /* brightness of the light pool, 0% to 100% */
-  --lamp-glow-width: 104cqw;        /* width of the light pool: the hood (96cqw) plus a short fade past each end */
-  --lamp-ambient: 0.5;              /* brightness of the painting and frame where the lamp's light does not reach, 0 (black) to 1 (no shading) */
+  --lamp-glow-strength: 15%;        /* brightness of the light pool, 0% to 100% */
+  --lamp-glow-spill: calc(4 * var(--lamp-unit)); /* the light fades out over this distance past each end of the hood */
+  --lamp-ambient: 0.4;              /* brightness of the painting, frame and plaque where the lamp's light does not reach, 0 (black) to 1 (no shading) */
   --lamp-glow-reach: 0.2;           /* the light fades to nothing this far below the painting, as a fraction of the painting's height */
 
   --brass: #b08d57;
   --brass-highlight: #f1d9a0;
   --brass-shadow: #4a3618;
-  --lamp-width: 96cqw;              /* length of the lamp hood (about the name's length) */
-  --lamp-hood-height: 0.9cqw;       /* thickness of the hood */
-  --lamp-plate-width: 2.2cqw;       /* wall plate the arm is mounted on */
-  --lamp-plate-height: 0.8cqw;
-  --lamp-arm-length: 1.6cqw;        /* from the wall plate down to the hood */
-  --lamp-gap: 1cqw;                 /* space between the lamp and the frame */
+  --lamp-inset: calc(2 * var(--lamp-unit));         /* the hood stops this far short of the outer edges of the name and the plaque */
+  --lamp-hood-height: calc(0.9 * var(--lamp-unit));  /* thickness of the hood */
+  --lamp-plate-width: calc(2.2 * var(--lamp-unit));  /* wall plate the arm is mounted on */
+  --lamp-plate-height: calc(0.8 * var(--lamp-unit));
+  --lamp-arm-length: calc(1.6 * var(--lamp-unit));   /* from the wall plate down to the hood */
+  --lamp-arm-width: calc(0.4 * var(--lamp-unit));
+  --lamp-gap: calc(1 * var(--lamp-unit));            /* space between the lamp and the frame */
   --lamp-raise: 0;                  /* how far the lamp's top sits above the page edge;
                                        the name and plaque move up with it */
-  --lamp-support-1-x: 18%;          /* centres of the supports, across the name */
-  --lamp-support-2-x: 50%;
-  --lamp-support-3-x: 82%;
+  --lamp-support-1-x: 12.5%;        /* centres of the supports, across the whole lamp */
+  --lamp-support-2-x: 37.5%;
+  --lamp-support-3-x: 62.5%;
+  --lamp-support-4-x: 87.5%;
 
   /* ---- Plaque (museum wall label beside the name) ---- */
   --plaque-gap: 3vw;                /* space between the name and the plaque */
@@ -110,23 +114,22 @@ body.gallery .home-title {
   margin: 0;
 }
 
-/* The exhibit: the name (with its lamp above) and the plaque, side by side
-   and centred together at the top of the page. */
+/* The exhibit: a grid of two rows, centred at the top of the page. The lamp
+   spans the top row; below it sit the name and, to its right, the plaque. */
 .exhibit {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--name-width);
   justify-content: center;
-  align-items: flex-end;
-  gap: var(--plaque-gap);
+  align-items: end;
+  column-gap: var(--plaque-gap);
+}
+.exhibit.has-plaque {
+  grid-template-columns: var(--name-width) var(--plaque-width);
 }
 
-.exhibit-piece {
-  container-type: inline-size; /* lets the cqw unit refer to this box's width */
-  width: var(--name-width);
-}
-
-/* The lamp takes up the space above the name. Its parts are positioned from
-   its horizontal centre. */
+/* The lamp takes up the space above the name and the plaque. */
 .lamp {
+  grid-column: 1 / -1;
   --lamp-height: calc(var(--lamp-plate-height) + var(--lamp-arm-length) + var(--lamp-hood-height));
   position: relative;
   height: calc(var(--lamp-height) + var(--lamp-gap));
@@ -144,6 +147,7 @@ body.gallery .home-title {
 .lamp-support-1 { left: var(--lamp-support-1-x); }
 .lamp-support-2 { left: var(--lamp-support-2-x); }
 .lamp-support-3 { left: var(--lamp-support-3-x); }
+.lamp-support-4 { left: var(--lamp-support-4-x); }
 
 .lamp-plate,
 .lamp-arm,
@@ -165,25 +169,25 @@ body.gallery .home-title {
   left: calc(var(--lamp-plate-width) / -2);
   width: var(--lamp-plate-width);
   height: var(--lamp-plate-height);
-  border-radius: 0.2cqw;
+  border-radius: calc(0.2 * var(--lamp-unit));
 }
 
 .lamp-arm {
   top: var(--lamp-plate-height);
-  left: -0.2cqw;
-  width: 0.4cqw;
+  left: calc(var(--lamp-arm-width) / -2);
+  width: var(--lamp-arm-width);
   height: var(--lamp-arm-length);
   background: var(--brass-shadow);
 }
 
 .lamp-hood {
   top: calc(var(--lamp-plate-height) + var(--lamp-arm-length));
-  left: calc(50% - var(--lamp-width) / 2);
-  width: var(--lamp-width);
+  left: var(--lamp-inset);
+  width: calc(100% - 2 * var(--lamp-inset));
   height: var(--lamp-hood-height);
   border-radius: calc(var(--lamp-hood-height) / 2);
   /* The thin line of light where the bulb shows under the hood. */
-  box-shadow: inset 0 -0.25cqw 0 -0.05cqw var(--light-color);
+  box-shadow: inset 0 calc(-0.25 * var(--lamp-unit)) 0 calc(-0.05 * var(--lamp-unit)) var(--light-color);
 }
 
 /* The light pool: brightest just under the hood and fading downward. The
@@ -196,16 +200,17 @@ body.gallery .home-title {
 .lamp-shade {
   position: absolute;
   top: var(--lamp-height);
-  left: calc(50% - var(--lamp-glow-width) / 2);
-  width: var(--lamp-glow-width);
+  /* From the spill past the hood's left end to the spill past its right end. */
+  left: calc(var(--lamp-inset) - var(--lamp-glow-spill));
+  width: calc(100% - 2 * var(--lamp-inset) + 2 * var(--lamp-glow-spill));
   /* From the bottom of the hood: down to the top of the header picture, through
      the framed painting, and on by the reach. The header publishes the
-     painting's position as fractions of the name's width (100cqw). */
+     painting's position as fractions of the name's width. */
   height: calc(
     var(--lamp-gap) +
-      100cqw * (var(--header-art-above) + var(--header-art-height) * (1 + var(--lamp-glow-reach)))
+      var(--name-width) * (var(--header-art-above) + var(--header-art-height) * (1 + var(--lamp-glow-reach)))
   );
-  --glow-end: calc((var(--lamp-glow-width) - var(--lamp-width)) / 2); /* width of the fade past each end of the hood */
+  --glow-end: var(--lamp-glow-spill); /* width of the fade past each end of the hood */
   --glow-color: color-mix(in srgb, var(--light-color) var(--lamp-glow-strength), transparent);
   /* Every fade below follows the same smooth S-shaped curve (smoothstep,
      3t² − 2t³, sampled at 11 points): it starts flat, falls off, and flattens
@@ -316,12 +321,33 @@ body.gallery .home-title {
   background-blend-mode: multiply;
   mask-image: none;
   mix-blend-mode: multiply;
-  /* top, right, bottom, left: from the light pool's box in to the framed painting */
-  clip-path: inset(
-    calc(var(--lamp-gap) + var(--name-width) * var(--header-art-above))
-      calc((var(--lamp-glow-width) - 100cqw) / 2 + var(--name-width) * var(--header-art-side, 0.5))
-      calc(var(--name-width) * var(--header-art-height) * var(--lamp-glow-reach))
-      calc((var(--lamp-glow-width) - 100cqw) / 2 + var(--name-width) * var(--header-art-side, 0.5))
+  /* Cut to two rectangles: the framed painting and the plaque. Positions are
+     measured from this box's top-left corner, which sits --lamp-glow-spill
+     outside the hood's left end. */
+  --box-left: calc(var(--lamp-glow-spill) - var(--lamp-inset)); /* from the box's left edge to the name's */
+  --art-x1: calc(var(--box-left) + var(--name-width) * var(--header-art-side, 0.5));
+  --art-x2: calc(var(--box-left) + var(--name-width) * (1 - var(--header-art-side, 0.5)));
+  --art-y1: calc(var(--lamp-gap) + var(--name-width) * var(--header-art-above));
+  --art-y2: calc(var(--art-y1) + var(--name-width) * var(--header-art-height));
+  --plaque-x1: calc(var(--box-left) + var(--name-width) + var(--plaque-gap));
+  --plaque-x2: calc(var(--plaque-x1) + var(--plaque-width));
+  --plaque-y1: calc(var(--art-y1) + var(--name-width) * var(--header-art-height) * (1 - var(--plaque-height)) / 2);
+  --plaque-y2: calc(var(--plaque-y1) + var(--name-width) * var(--header-art-height) * var(--plaque-height));
+  clip-path: polygon(
+    var(--art-x1) var(--art-y1), var(--art-x2) var(--art-y1),
+    var(--art-x2) var(--art-y2), var(--art-x1) var(--art-y2),
+    var(--art-x1) var(--art-y1),
+    var(--plaque-x1) var(--plaque-y1), var(--plaque-x2) var(--plaque-y1),
+    var(--plaque-x2) var(--plaque-y2), var(--plaque-x1) var(--plaque-y2),
+    var(--plaque-x1) var(--plaque-y1),
+    var(--art-x1) var(--art-y1)
+  );
+}
+/* Without a plaque, only the painting is shaded. */
+.exhibit:not(.has-plaque) .lamp-shade {
+  clip-path: polygon(
+    var(--art-x1) var(--art-y1), var(--art-x2) var(--art-y1),
+    var(--art-x2) var(--art-y2), var(--art-x1) var(--art-y2)
   );
 }
 

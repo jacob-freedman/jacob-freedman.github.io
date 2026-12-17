@@ -1,7 +1,7 @@
 ---
-// Hangs its content (the painted name) on the museum wall, with one long brass
-// picture lamp mounted above it that casts warm light down onto it, and an
-// optional plaque to its right. The name and plaque are centred together.
+// Hangs its content (the name header) and an optional plaque side by side on
+// the museum wall, with one long brass picture lamp above both that casts warm
+// light down onto them. The name and plaque are centred together.
 //
 // Pure HTML and CSS: no JavaScript runs in the reader's browser.
 // Every size, colour and position is a CSS variable in src/styles/global.css
@@ -9,36 +9,37 @@
 //
 // Usage:
 //   <Exhibit>
-//     <PaintedName header="starry-night" />
+//     <HomeHeader header="torn-starry-night" />
 //     <Plaque slot="plaque" title="..." date="..." />
 //   </Exhibit>
 
 // One entry per lamp support. Each reads its position from --lamp-support-N-x
 // in global.css. To change the number of supports, change this list and add or
 // remove the matching variables and .lamp-support-N rules.
-const supports = [1, 2, 3];
+const supports = [1, 2, 3, 4];
+const hasPlaque = Astro.slots.has('plaque');
 ---
 
-<div class="exhibit">
+<div class:list={['exhibit', { 'has-plaque': hasPlaque }]}>
+  <div class="lamp" aria-hidden="true">
+    <!-- The fixture seen from the front: supports (wall plate and arm each),
+         and the long brass hood they hold. -->
+    {
+      supports.map((n) => (
+        <div class={`lamp-support lamp-support-${n}`}>
+          <div class="lamp-plate" />
+          <div class="lamp-arm" />
+        </div>
+      ))
+    }
+    <div class="lamp-hood"></div>
+    <!-- How strongly the light falls on the painting, its frame and the
+         plaque: darkens what the light barely reaches. -->
+    <div class="lamp-shade"></div>
+    <!-- The light it casts, blended onto the wall, the painting and the plaque. -->
+    <div class="lamp-glow"></div>
+  </div>
   <div class="exhibit-piece">
-    <div class="lamp" aria-hidden="true">
-      <!-- The fixture seen from the front: supports (wall plate and arm each),
-           and the long brass hood they hold. -->
-      {
-        supports.map((n) => (
-          <div class={`lamp-support lamp-support-${n}`}>
-            <div class="lamp-plate" />
-            <div class="lamp-arm" />
-          </div>
-        ))
-      }
-      <div class="lamp-hood"></div>
-      <!-- How strongly the light falls on the painting and its frame: darkens
-           what the light barely reaches. -->
-      <div class="lamp-shade"></div>
-      <!-- The light it casts, blended onto the wall and the painting below. -->
-      <div class="lamp-glow"></div>
-    </div>
     <slot />
   </div>
   <slot name="plaque" />

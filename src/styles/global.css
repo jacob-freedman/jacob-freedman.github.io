@@ -20,6 +20,28 @@
   --color-accent: ...;
   --space-unit: ...;
   */
+
+  /* ---- Museum wall and picture lamp (home page) ----
+     cqw = 1% of the width of the exhibit (the area holding the name), so
+     the lamp scales with the name. */
+  --wall-color: #1c1c1e;            /* charcoal grey */
+  --wall-top-space: 0;              /* space above the lamp at the top of the page */
+  --name-width: 66vw;               /* about two-thirds of the window */
+
+  --light-color: #ffd29a;           /* warm, incandescent-style light */
+  --lamp-glow-strength: 38%;        /* brightness of the light pool, 0% to 100% */
+  --lamp-glow-width: 100cqw;        /* width of the light pool */
+  --lamp-glow-height: 32cqw;        /* how far down the light pool reaches */
+
+  --brass: #b08d57;
+  --brass-highlight: #f1d9a0;
+  --brass-shadow: #4a3618;
+  --lamp-width: 60cqw;              /* length of the lamp hood */
+  --lamp-hood-height: 1.7cqw;       /* thickness of the hood */
+  --lamp-plate-width: 2.2cqw;       /* wall plate the arm is mounted on */
+  --lamp-plate-height: 0.8cqw;
+  --lamp-arm-length: 1.6cqw;        /* from the wall plate down to the hood */
+  --lamp-gap: 1cqw;                 /* space between the lamp and the frame */
 }
 
 /* ---- Functional rules (not design choices) ---- */
@@ -42,6 +64,103 @@ svg {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* ---- Museum wall (pages using BaseLayout with gallery) ---- */
+body.gallery {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--wall-color);
+}
+
+body.gallery main {
+  padding-top: var(--wall-top-space);
+}
+
+/* Remove the browser's default heading margin so the name sits at the top. */
+body.gallery .home-title {
+  margin: 0;
+}
+
+/* The exhibit: the lamp above, the painted name below it. */
+.exhibit {
+  container-type: inline-size; /* lets the cqw unit refer to this box's width */
+  --lamp-height: calc(var(--lamp-plate-height) + var(--lamp-arm-length) + var(--lamp-hood-height));
+  position: relative;
+  width: var(--name-width);
+  margin: 0 auto;
+  padding-top: calc(var(--lamp-height) + var(--lamp-gap));
+}
+
+/* A zero-width anchor at the horizontal centre; the lamp parts centre on it. */
+.lamp {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+}
+
+.lamp-plate,
+.lamp-arm,
+.lamp-hood {
+  position: absolute;
+  z-index: 2;
+  /* Brass seen from the front: shadowed top and bottom, bright band above centre. */
+  background: linear-gradient(
+    to bottom,
+    var(--brass-shadow) 0%,
+    var(--brass-highlight) 30%,
+    var(--brass) 55%,
+    var(--brass-shadow) 100%
+  );
+}
+
+.lamp-plate {
+  top: 0;
+  left: calc(var(--lamp-plate-width) / -2);
+  width: var(--lamp-plate-width);
+  height: var(--lamp-plate-height);
+  border-radius: 0.2cqw;
+}
+
+.lamp-arm {
+  top: var(--lamp-plate-height);
+  left: -0.2cqw;
+  width: 0.4cqw;
+  height: var(--lamp-arm-length);
+  background: var(--brass-shadow);
+}
+
+.lamp-hood {
+  top: calc(var(--lamp-plate-height) + var(--lamp-arm-length));
+  left: calc(var(--lamp-width) / -2);
+  width: var(--lamp-width);
+  height: var(--lamp-hood-height);
+  border-radius: calc(var(--lamp-hood-height) / 2);
+  /* The thin line of light where the bulb shows under the hood. */
+  box-shadow: inset 0 -0.25cqw 0 -0.05cqw var(--light-color);
+}
+
+/* The light pool: brightest just under the hood, fading downward and outward.
+   "screen" blending adds light to whatever is under it, wall or painting. */
+.lamp-glow {
+  position: absolute;
+  top: var(--lamp-height);
+  left: calc(var(--lamp-glow-width) / -2);
+  width: var(--lamp-glow-width);
+  height: var(--lamp-glow-height);
+  /* The ellipse's centre sits slightly above the box, so the pool starts
+     about as wide as the hood and spreads as it falls. */
+  background: radial-gradient(
+    ellipse 45% 115% at 50% -15%,
+    color-mix(in srgb, var(--light-color) var(--lamp-glow-strength), transparent),
+    transparent 100%
+  );
+  /* Fades the very top edge so the light does not start in a hard line. */
+  mask-image: linear-gradient(to bottom, transparent 0, black 6%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 1;
 }
 
 /* Make drafts obvious in local preview. */

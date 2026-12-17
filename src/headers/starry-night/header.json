@@ -1,11 +1,11 @@
 {
   "text": "Jake Freedman",
-  "font": "PlayfairDisplay-Black.woff",
+  "font": "AlfaSlabOne-Regular.woff",
   "letterSpacing": 0.08,
   "painting": "./painting.jpg",
   "credit": "Vincent van Gogh, The Starry Night, 1889. Public domain.",
   "focus": [0.55, 0.35],
   "zoom": 1.0,
-  "frame": "gilded",
+  "frame": "antique-gold",
   "frameWidth": 0.05
 }

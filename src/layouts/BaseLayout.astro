@@ -9,9 +9,12 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
+  // gallery: page shows only its own content on the dark museum wall,
+  // with no site header or footer. Used by the home page while it is designed.
+  gallery?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, gallery = false } = Astro.props;
 const siteName = 'Jake Freedman';
 const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
 ---
@@ -24,11 +27,11 @@ const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
   </head>
-  <body>
-    <Header />
+  <body class:list={{ gallery }}>
+    {!gallery && <Header />}
     <main>
       <slot />
     </main>
-    <Footer />
+    {!gallery && <Footer />}
   </body>
 </html>

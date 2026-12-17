@@ -1,0 +1,24 @@
+---
+// Hangs its content (the painted name) on the museum wall, with one long brass
+// picture lamp mounted above it that casts warm light down onto it.
+//
+// Pure HTML and CSS: no JavaScript runs in the reader's browser.
+// Every size, colour and position is a CSS variable in src/styles/global.css
+// (look for "Museum wall and picture lamp").
+//
+// Usage:  <Exhibit><PaintedName header="starry-night" /></Exhibit>
+---
+
+<div class="exhibit">
+  <div class="lamp" aria-hidden="true">
+    <!-- The fixture seen from the front: wall plate, arm, and long brass hood. -->
+    <div class="lamp-plate"></div>
+    <div class="lamp-arm"></div>
+    <div class="lamp-hood"></div>
+    <!-- The light it casts, blended onto the wall and the painting below. -->
+    <div class="lamp-glow"></div>
+  </div>
+  <div class="exhibit-piece">
+    <slot />
+  </div>
+</div>

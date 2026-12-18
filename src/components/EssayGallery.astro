@@ -47,6 +47,18 @@ const essays = [...Astro.props.essays].sort(
         );
       })}
     </section>
+    {/* On touch screens (no mouse to hover with), each painting lights up
+        while it passes through the middle of the screen. */}
+    <script is:inline set:html={`
+      (() => {
+        if (!matchMedia('(hover: none)').matches || !('IntersectionObserver' in window)) return;
+        const observer = new IntersectionObserver(
+          (entries) => entries.forEach((e) => e.target.classList.toggle('in-view', e.isIntersecting)),
+          { rootMargin: '-40% 0px -40% 0px' },
+        );
+        document.querySelectorAll('.essay-piece').forEach((piece) => observer.observe(piece));
+      })();
+    `} />
     </>
   )
 }

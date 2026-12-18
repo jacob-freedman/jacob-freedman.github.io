@@ -15,6 +15,12 @@
 // src/content.config.ts).
 //
 // Usage:  <TornCanvas header="torn-starry-night" />
+//         <TornCanvas header="torn-starry-night" initials media="(max-width: 699.98px)" />
+//
+// initials: tear only the first letter of each word (JF for Jacob Freedman).
+// media: the artwork measurements this header publishes to the page (see
+// artGeometryCss) apply only when this CSS media condition holds. Used for
+// the phone layout, which shows the initials instead of the full name.
 
 import { getEntry } from 'astro:content';
 import { frames } from '../headers/frames';
@@ -24,14 +30,18 @@ import GildFilter from './GildFilter.astro';
 
 interface Props {
   header: string;
+  initials?: boolean;
+  media?: string;
 }
 
-const { header } = Astro.props;
+const { header, initials = false, media } = Astro.props;
 const entry = await getEntry('headers', header);
 if (!entry) {
   throw new Error(`No header named "${header}". Expected src/headers/${header}/header.json.`);
 }
-const cfg = entry.data;
+const cfg = initials
+  ? { ...entry.data, text: entry.data.text.split(/\s+/).map((w) => w[0]).join('') }
+  : entry.data;
 const tear = cfg.tear;
 const frame = frames[cfg.frame];
 if (!frame) {
@@ -115,7 +125,9 @@ const carving = carvingShapes(frame, R, F);
 // A leaf in its own coordinates, from x = -1 (inner end) to 1, curling to one
 // side like a carved scroll; a negative width mirrors it.
 const leafPath = 'M -1 0.1 C -0.7 -0.75 0.55 -0.85 1 -0.25 C 0.75 0.1 0.2 0.05 0 0.3 C -0.3 0.55 -0.75 0.5 -1 0.1 Z';
-const geometryCss = artGeometryCss(R.y - F, R.y + R.h + F, vb, R.x - F);
+const geometryCss = media
+  ? `@media ${media}{${artGeometryCss(R.y - F, R.y + R.h + F, vb, R.x - F)}}`
+  : artGeometryCss(R.y - F, R.y + R.h + F, vb, R.x - F);
 
 // ---- 3. Turn each tear line into a slit -------------------------------------
 const gapeMax = tear.gape * H; // widest opening of a tear
@@ -225,12 +237,12 @@ const slits: Slit[] = lines.map((line) => {
   };
 });
 
-const id = `tc-${header}`;
+const id = `tc-${header}${initials ? '-initials' : ''}`;
 ---
 
 <style is:inline set:html={geometryCss}></style>
 <svg
-  class="painted-name"
+  class:list={['painted-name', initials ? 'name-initials' : 'name-full']}
   viewBox={`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`}
   role="img"
   aria-label={cfg.text}

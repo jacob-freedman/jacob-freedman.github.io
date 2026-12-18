@@ -60,7 +60,7 @@
   --gallery-column-gap: 4vw;
   --gallery-row-gap: 5vw;
   --gallery-plaque-gap: 1.2vw;      /* between a painting and its plaque */
-  --gallery-plaque-height: 6vw;     /* every essay plaque is this tall: room for a title, two lines of summary and the credit */
+  --gallery-plaque-height: 3.6vw;   /* every essay plaque is this tall: room for a title and year on up to two lines */
   --gallery-painting-shadow: 0.15vw 0.3vw 0.6vw rgb(0 0 0 / 0.7);
   --gallery-dim: 0.4;               /* brightness of an essay painting at rest, 0 (black) to 1 (full) */
   --gallery-brighten-time: 0.4s;    /* how long it takes to brighten or dim */
@@ -101,6 +101,12 @@
      fraction of the artwork's height (the letters with their gold frames, or
      the framed painting), centred on it. See .plaque below. */
   --plaque-height: 0.95;
+  --plaque-box-height: calc(var(--name-width) * var(--header-art-height) * var(--plaque-height));
+  /* The portrait's exact size, worked out from the plaque's size rather than
+     left to the browser (Safari sizes it wrongly otherwise). Beside the text it
+     reaches up and down to near the gold line; 938 x 1348 is its image size. */
+  --portrait-height: calc(var(--plaque-box-height) - 2 * (var(--plaque-rule-inset) + var(--portrait-gap-to-rule)));
+  --portrait-width: calc(var(--portrait-height) * 938 / 1348);
   /* Makes the plaque stand off the wall: a shadow below and to the right,
      and a faint lit edge along the top. */
   --plaque-shadow: 0.15vw 0.3vw 0.6vw rgb(0 0 0 / 0.7),
@@ -136,6 +142,7 @@ svg {
 /* ---- Museum wall (pages using BaseLayout with gallery) ---- */
 body.gallery {
   margin: 0;
+  overflow-x: clip; /* no sideways scrolling from sub-pixel rounding on phones */
   min-height: 100vh;
   background: var(--wall-color);
 }
@@ -473,7 +480,7 @@ body.gallery .home-title {
   width: var(--plaque-width);
   box-sizing: border-box;
   /* The header publishes these measurements of its artwork (artGeometryCss in src/lib/headerArt.ts). */
-  height: calc(var(--name-width) * var(--header-art-height) * var(--plaque-height));
+  height: var(--plaque-box-height);
   margin-bottom: calc(
     var(--name-width) * (var(--header-art-below) + var(--header-art-height) * (1 - var(--plaque-height)) / 2)
   );
@@ -519,15 +526,17 @@ body.gallery .home-title {
    src/assets/portrait/README.md) still works. */
 .plaque-portrait-link {
   display: block;
-  height: 100%;
+  flex: none;
+  width: var(--portrait-width);
+  height: var(--portrait-height);
 }
 .plaque-portrait-link .relief-portrait {
-  width: auto;
+  width: 100%;
   height: 100%;
 }
 .plaque-portrait-link .relief-portrait img {
+  width: 100%;
   height: 100%;
-  width: auto;
   filter: contrast(var(--portrait-relief));
   transition:
     filter var(--portrait-hover-time) ease,
@@ -609,6 +618,10 @@ body.gallery .home-title {
     --plaque-credit-font-size: 2.2vw;
     --plaque-credit-inset: 2.5vw;
     --plaque-side-gap: 1.5vw;       /* between the text and the portrait below it */
+    /* Below the text here: the plaque's height less the top padding, the
+       text (heading line, its 0.6em margin, one line of description: 3.5
+       lines' worth), the gap, and the space kept clear of the gold line. */
+    --portrait-height: calc(var(--plaque-box-height) - var(--plaque-padding-y) - 3.5 * var(--plaque-font-size) - var(--plaque-side-gap) - var(--plaque-rule-inset) - var(--portrait-gap-to-rule));
     --portrait-gap-to-rule: 0.5vw;
     --portrait-hover-lift: 0.6vw;
     --plaque-shadow: 0.5vw 1vw 2vw rgb(0 0 0 / 0.7),
@@ -619,7 +632,7 @@ body.gallery .home-title {
     --gallery-bottom-space: 14vw;
     --gallery-row-gap: 12vw;
     --gallery-plaque-gap: 3vw;
-    --gallery-plaque-height: 26vw;
+    --gallery-plaque-height: 14vw;
     --gallery-painting-shadow: 0.5vw 1vw 2vw rgb(0 0 0 / 0.7);
 
     --divider-width: var(--gallery-painting-width);

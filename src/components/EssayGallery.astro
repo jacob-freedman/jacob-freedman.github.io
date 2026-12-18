@@ -1,6 +1,6 @@
 ---
 // The gallery of essays on the home page: each essay hangs as a framed
-// painting with its plaque below, three to a row. The paintings hang dim and
+// painting with its plaque below (title and year only), three to a row. The paintings hang dim and
 // brighten when the mouse is over them (or the link has keyboard focus). The whole piece links to the essay. An essay names its painting in
 // its front matter (painting, paintingCredit); see src/content.config.ts.
 // Sizes and spacing are the "Essay gallery" variables in src/styles/global.css.
@@ -29,7 +29,7 @@ const essays = [...Astro.props.essays].sort(
     <GalleryDivider />
     <section class="essay-gallery" aria-label="Essays">
       {essays.map((essay) => {
-        const { painting, paintingCredit, title, date, summary } = essay.data;
+        const { painting, paintingCredit, title, date } = essay.data;
         return (
           <a class="essay-piece" href={url(`/essays/${essay.id}/`)}>
             <FramedPainting
@@ -40,21 +40,19 @@ const essays = [...Astro.props.essays].sort(
               aspect={essayFrame.aspect}
               alt={paintingCredit ?? ''}
             />
-            <Plaque title={title} date={String(date.getUTCFullYear())} credits={paintingCredit ? [paintingCredit] : []}>
-              {summary && <p>{summary}</p>}
-            </Plaque>
+            <Plaque title={title} date={String(date.getUTCFullYear())} />
           </a>
         );
       })}
     </section>
     {/* On touch screens (no mouse to hover with), each painting lights up
-        while it passes through the middle of the screen. */}
+        while it crosses the middle line of the screen. */}
     <script is:inline set:html={`
       (() => {
         if (!matchMedia('(hover: none)').matches || !('IntersectionObserver' in window)) return;
         const observer = new IntersectionObserver(
           (entries) => entries.forEach((e) => e.target.classList.toggle('in-view', e.isIntersecting)),
-          { rootMargin: '-40% 0px -40% 0px' },
+          { rootMargin: '-50% 0px -50% 0px' },
         );
         document.querySelectorAll('.essay-piece').forEach((piece) => observer.observe(piece));
       })();

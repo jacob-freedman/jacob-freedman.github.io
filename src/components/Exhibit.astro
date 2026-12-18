@@ -4,9 +4,10 @@
 // light down onto them. The name and plaque are centred together.
 //
 // The lamp extends a little past the plaque, and a brass beaded pull chain
-// hangs from its right end. Clicking (or tapping) the chain pulls it down and
-// lets it spring back, and the lamp switches off or on at the bottom of the
-// pull. That switch is the only JavaScript; everything else is HTML and CSS.
+// hangs from its right end. With a mouse or keyboard, clicking the chain pulls
+// it down and lets it spring back, and the lamp switches off or on at the
+// bottom of the pull. On a touch screen it has to be dragged down with a
+// finger: let go far enough down and the lamp switches. That switch is the only JavaScript; everything else is HTML and CSS.
 // Every size, colour and position is a CSS variable in src/styles/global.css
 // (look for "Museum wall and picture lamp" and "Plaque").
 //
@@ -56,22 +57,66 @@ const hasPlaque = Astro.slots.has('plaque');
 </div>
 
 <script is:inline set:html={`
+  // A length from a CSS variable, in pixels.
+  const lengthOf = (el, name) => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;height:var(' + name + ')';
+    el.append(probe);
+    const h = probe.getBoundingClientRect().height;
+    probe.remove();
+    return h;
+  };
   document.querySelectorAll('.lamp-chain').forEach((chain) => {
     const exhibit = chain.closest('.exhibit');
+    const toggle = () => {
+      const off = exhibit.classList.toggle('lamp-off');
+      chain.setAttribute('aria-pressed', String(!off));
+      chain.setAttribute('aria-label', off ? 'Lamp off: pull the chain to turn it on' : 'Lamp on: pull the chain to turn it off');
+    };
+    const play = (name) => {
+      chain.classList.remove('pulling', 'springing');
+      void chain.offsetWidth; // restart the animation
+      chain.classList.add(name);
+    };
+    chain.addEventListener('animationend', () => chain.classList.remove('pulling', 'springing'));
+
+    // Mouse or keyboard: a click pulls it, and the lamp switches at the
+    // lowest point of the pull.
     let timer;
+    let fromTouch = false;
     chain.addEventListener('click', () => {
-      // Restart the pull animation, and switch the lamp at its lowest point.
-      chain.classList.remove('pulling');
-      void chain.offsetWidth;
-      chain.classList.add('pulling');
-      const switchAt = parseFloat(getComputedStyle(chain).getPropertyValue('--chain-switch-at')) || 0;
+      if (fromTouch) { fromTouch = false; return; } // a finger has to drag it instead
+      play('pulling');
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        const off = exhibit.classList.toggle('lamp-off');
-        chain.setAttribute('aria-pressed', String(!off));
-        chain.setAttribute('aria-label', off ? 'Lamp off: pull the chain to turn it on' : 'Lamp on: pull the chain to turn it off');
-      }, switchAt);
+      timer = setTimeout(toggle, parseFloat(getComputedStyle(chain).getPropertyValue('--chain-switch-at')) || 0);
     });
-    chain.addEventListener('animationend', () => chain.classList.remove('pulling'));
+
+    // Touch: the chain follows the finger down; letting go far enough down
+    // switches the lamp, and the chain springs back up.
+    let drag = null;
+    chain.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      fromTouch = true;
+      drag = { startY: e.clientY, max: lengthOf(chain, '--chain-drag-max'), switchAt: lengthOf(chain, '--chain-drag-switch'), pull: 0 };
+      try { chain.setPointerCapture(e.pointerId); } catch {} // keep following the finger even off the chain
+      chain.classList.remove('pulling', 'springing');
+    });
+    chain.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      drag.pull = Math.max(0, Math.min(drag.max, e.clientY - drag.startY));
+      chain.style.setProperty('--pull', drag.pull + 'px');
+    });
+    const letGo = () => {
+      if (!drag) return;
+      const { pull, switchAt } = drag;
+      drag = null;
+      chain.style.setProperty('--pull-from', pull + 'px');
+      chain.style.setProperty('--pull', '0px');
+      if (pull >= switchAt) toggle();
+      if (pull > 0) play('springing');
+      setTimeout(() => { fromTouch = false; }, 500);
+    };
+    chain.addEventListener('pointerup', letGo);
+    chain.addEventListener('pointercancel', letGo);
   });
 `} />

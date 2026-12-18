@@ -65,6 +65,9 @@
   --chain-pull-distance: calc(1.6 * var(--lamp-unit)); /* how far a pull draws the chain down */
   --chain-pull-time: 0.6s;          /* the whole pull: down, then springing back */
   --chain-switch-at: 180ms;         /* the lamp switches this long into the pull (at its lowest point) */
+  --chain-drag-max: calc(3 * var(--chain-pull-distance)); /* touch screens: the furthest a finger can draw the chain down */
+  --chain-drag-switch: var(--chain-pull-distance); /* touch screens: letting go past this switches the lamp */
+  --chain-spring-time: 0.45s;       /* touch screens: springing back up after it is let go */
   --lamp-switch-time: 0.15s;        /* how quickly the light comes on or goes off */
 
   /* ---- Essay gallery (home page, below the name) ----
@@ -161,10 +164,6 @@ svg {
   width: 100%;
   height: auto;
 }
-/* The initials version of the name is for the phone layout only. */
-.painted-name.name-initials {
-  display: none;
-}
 
 /* ---- Museum wall (pages using BaseLayout with gallery) ---- */
 body.gallery {
@@ -201,6 +200,22 @@ body.gallery .home-title {
 .lamp {
   grid-column: 1 / -1;
   margin-right: calc(-1 * var(--lamp-extend)); /* reaches past the plaque without moving the name and plaque */
+  /* Where the light falls, measured for the light and shading boxes below
+     (which start at the bottom of the hood, --lamp-glow-spill outside its left
+     end) and for the pull chain. The header publishes the painting's position
+     as fractions of the name's width. */
+  --box-left: calc(var(--lamp-glow-spill) - var(--lamp-inset)); /* from the box's left edge to the name's */
+  --art-x1: calc(var(--box-left) + var(--name-width) * var(--header-art-side, 0.5));
+  --art-x2: calc(var(--box-left) + var(--name-width) * (1 - var(--header-art-side, 0.5)));
+  --art-y1: calc(var(--lamp-gap) + var(--name-width) * var(--header-art-above));
+  --art-y2: calc(var(--art-y1) + var(--name-width) * var(--header-art-height));
+  /* The plaque, beside the painting and centred on it. */
+  --plaque-x1: calc(var(--box-left) + var(--name-width) + var(--plaque-gap));
+  --plaque-x2: calc(var(--plaque-x1) + var(--plaque-width));
+  --plaque-y1: calc(var(--art-y1) + var(--name-width) * var(--header-art-height) * (1 - var(--plaque-height)) / 2);
+  --plaque-y2: calc(var(--plaque-y1) + var(--plaque-box-height));
+  /* How far down the light reaches: through the painting and on by the reach. */
+  --lamp-light-depth: calc(var(--art-y2) + var(--name-width) * var(--header-art-height) * var(--lamp-glow-reach));
   --lamp-height: calc(var(--lamp-plate-height) + var(--lamp-arm-length) + var(--lamp-hood-height));
   position: relative;
   height: calc(var(--lamp-height) + var(--lamp-gap));
@@ -275,13 +290,7 @@ body.gallery .home-title {
   /* From the spill past the hood's left end to the spill past its right end. */
   left: calc(var(--lamp-inset) - var(--lamp-glow-spill));
   width: calc(100% - 2 * var(--lamp-inset) + 2 * var(--lamp-glow-spill));
-  /* From the bottom of the hood: down to the top of the header picture, through
-     the framed painting, and on by the reach. The header publishes the
-     painting's position as fractions of the name's width. */
-  height: calc(
-    var(--lamp-gap) +
-      var(--name-width) * (var(--header-art-above) + var(--header-art-height) * (1 + var(--lamp-glow-reach)))
-  );
+  height: var(--lamp-light-depth); /* from the bottom of the hood down (see .lamp) */
   --glow-end: var(--lamp-glow-spill); /* width of the fade past each end of the hood */
   --glow-color: color-mix(in srgb, var(--light-color) var(--lamp-glow-strength), transparent);
   /* Every fade below follows the same smooth S-shaped curve (smoothstep,
@@ -394,18 +403,8 @@ body.gallery .home-title {
   background-blend-mode: multiply;
   mask-image: none;
   mix-blend-mode: multiply;
-  /* Cut to two rectangles: the framed painting and the plaque. Positions are
-     measured from this box's top-left corner, which sits --lamp-glow-spill
-     outside the hood's left end. */
-  --box-left: calc(var(--lamp-glow-spill) - var(--lamp-inset)); /* from the box's left edge to the name's */
-  --art-x1: calc(var(--box-left) + var(--name-width) * var(--header-art-side, 0.5));
-  --art-x2: calc(var(--box-left) + var(--name-width) * (1 - var(--header-art-side, 0.5)));
-  --art-y1: calc(var(--lamp-gap) + var(--name-width) * var(--header-art-above));
-  --art-y2: calc(var(--art-y1) + var(--name-width) * var(--header-art-height));
-  --plaque-x1: calc(var(--box-left) + var(--name-width) + var(--plaque-gap));
-  --plaque-x2: calc(var(--plaque-x1) + var(--plaque-width));
-  --plaque-y1: calc(var(--art-y1) + var(--name-width) * var(--header-art-height) * (1 - var(--plaque-height)) / 2);
-  --plaque-y2: calc(var(--plaque-y1) + var(--name-width) * var(--header-art-height) * var(--plaque-height));
+  /* Cut to two rectangles: the framed painting and the plaque (positions
+     set on .lamp). */
   clip-path: polygon(
     var(--art-x1) var(--art-y1), var(--art-x2) var(--art-y1),
     var(--art-x2) var(--art-y2), var(--art-x1) var(--art-y2),
@@ -448,17 +447,15 @@ body.gallery .home-title {
 
 /* The pull chain: a button the width of --chain-hit-width (easy to hit),
    drawn as a thin column of brass beads with a brass pull at the end. It hangs
-   from under the hood to halfway down the plaque. */
+   from under the hood to the middle of the plaque. --pull is how far it is
+   drawn down at the moment: the beads are anchored to the pull end, so as the
+   chain is drawn down, more beads come out from under the hood. */
 .lamp-chain {
-  --chain-top: var(--lamp-height);
-  --chain-length: calc(
-    var(--lamp-gap) + var(--name-width) * var(--header-art-above) +
-      var(--name-width) * var(--header-art-height) * (1 - var(--plaque-height)) / 2 +
-      var(--plaque-box-height) / 2 - var(--chain-pull-height)
-  );
+  --chain-length: calc((var(--plaque-y1) + var(--plaque-y2)) / 2 - var(--chain-pull-height));
+  --pull: 0px;
   position: absolute;
   z-index: 3;
-  top: var(--chain-top);
+  top: var(--lamp-height);
   right: calc(var(--chain-x) - var(--chain-hit-width) / 2);
   width: var(--chain-hit-width);
   height: calc(var(--chain-length) + var(--chain-pull-height));
@@ -467,6 +464,7 @@ body.gallery .home-title {
   border: 0;
   background: none;
   cursor: pointer;
+  touch-action: none; /* on touch screens a finger drags the chain instead of scrolling */
   -webkit-tap-highlight-color: transparent;
 }
 .lamp-chain-beads,
@@ -479,18 +477,19 @@ body.gallery .home-title {
   top: 0;
   /* Wider than a bead, so no bead touches the edge of the box. */
   width: calc(2 * var(--chain-bead-size));
-  height: var(--chain-length);
+  height: calc(var(--chain-length) + var(--pull));
   margin-left: calc(-1 * var(--chain-bead-size));
   /* Each bead is a whole circle centred in its own tile (one tile per bead,
-     repeated down the chain): a small shine at the upper left over a round
-     brass body that darkens toward its edge. Behind them runs the thin link. */
+     repeated up the chain from the pull end): a small shine at the upper left
+     over a round brass body that darkens toward its edge. Behind them runs the
+     thin link. */
   background:
     radial-gradient(
         circle calc(0.2 * var(--chain-bead-size)) at 40% 38%,
         var(--brass-highlight) 0%,
         transparent 100%
       )
-      top center / var(--chain-bead-size) var(--chain-bead-pitch) repeat-y,
+      bottom center / var(--chain-bead-size) var(--chain-bead-pitch) repeat-y,
     radial-gradient(
         circle calc(0.5 * var(--chain-bead-size)) at 50% 50%,
         var(--brass) 0%,
@@ -498,11 +497,11 @@ body.gallery .home-title {
         var(--brass-shadow) 88%,
         transparent 100%
       )
-      top center / var(--chain-bead-size) var(--chain-bead-pitch) repeat-y,
+      bottom center / var(--chain-bead-size) var(--chain-bead-pitch) repeat-y,
     linear-gradient(var(--brass-shadow), var(--brass-shadow)) center / var(--chain-link-width) 100% no-repeat;
 }
 .lamp-chain-pull {
-  top: var(--chain-length);
+  top: calc(var(--chain-length) + var(--pull));
   width: var(--chain-pull-width);
   height: var(--chain-pull-height);
   margin-left: calc(var(--chain-pull-width) / -2);
@@ -524,21 +523,52 @@ body.gallery .home-title {
 .lamp-chain:focus-visible {
   outline: 1px dotted var(--brass-highlight);
 }
-/* A pull: down quickly, then back up with a small bounce. */
-.lamp-chain.pulling .lamp-chain-beads,
-.lamp-chain.pulling .lamp-chain-pull {
-  animation: lamp-chain-pull var(--chain-pull-time) linear;
+/* A click: down quickly, then back up with a small bounce. */
+.lamp-chain.pulling .lamp-chain-beads {
+  animation: lamp-chain-beads-pull var(--chain-pull-time) linear;
 }
-@keyframes lamp-chain-pull {
-  0% { transform: translateY(0); animation-timing-function: ease-in; }
-  30% { transform: translateY(var(--chain-pull-distance)); animation-timing-function: ease-out; }
-  62% { transform: translateY(calc(-0.18 * var(--chain-pull-distance))); animation-timing-function: ease-in-out; }
-  82% { transform: translateY(calc(0.06 * var(--chain-pull-distance))); animation-timing-function: ease-in-out; }
-  100% { transform: translateY(0); }
+.lamp-chain.pulling .lamp-chain-pull {
+  animation: lamp-chain-end-pull var(--chain-pull-time) linear;
+}
+@keyframes lamp-chain-beads-pull {
+  0% { height: var(--chain-length); animation-timing-function: ease-in; }
+  30% { height: calc(var(--chain-length) + var(--chain-pull-distance)); animation-timing-function: ease-out; }
+  62% { height: calc(var(--chain-length) - 0.18 * var(--chain-pull-distance)); animation-timing-function: ease-in-out; }
+  82% { height: calc(var(--chain-length) + 0.06 * var(--chain-pull-distance)); animation-timing-function: ease-in-out; }
+  100% { height: var(--chain-length); }
+}
+@keyframes lamp-chain-end-pull {
+  0% { top: var(--chain-length); animation-timing-function: ease-in; }
+  30% { top: calc(var(--chain-length) + var(--chain-pull-distance)); animation-timing-function: ease-out; }
+  62% { top: calc(var(--chain-length) - 0.18 * var(--chain-pull-distance)); animation-timing-function: ease-in-out; }
+  82% { top: calc(var(--chain-length) + 0.06 * var(--chain-pull-distance)); animation-timing-function: ease-in-out; }
+  100% { top: var(--chain-length); }
+}
+/* Let go after dragging it down with a finger: it springs back up from
+   wherever it was (--pull-from) with a small bounce. */
+.lamp-chain.springing .lamp-chain-beads {
+  animation: lamp-chain-beads-spring var(--chain-spring-time) linear;
+}
+.lamp-chain.springing .lamp-chain-pull {
+  animation: lamp-chain-end-spring var(--chain-spring-time) linear;
+}
+@keyframes lamp-chain-beads-spring {
+  0% { height: calc(var(--chain-length) + var(--pull-from)); animation-timing-function: ease-out; }
+  45% { height: calc(var(--chain-length) - 0.15 * var(--pull-from)); animation-timing-function: ease-in-out; }
+  75% { height: calc(var(--chain-length) + 0.05 * var(--pull-from)); animation-timing-function: ease-in-out; }
+  100% { height: var(--chain-length); }
+}
+@keyframes lamp-chain-end-spring {
+  0% { top: calc(var(--chain-length) + var(--pull-from)); animation-timing-function: ease-out; }
+  45% { top: calc(var(--chain-length) - 0.15 * var(--pull-from)); animation-timing-function: ease-in-out; }
+  75% { top: calc(var(--chain-length) + 0.05 * var(--pull-from)); animation-timing-function: ease-in-out; }
+  100% { top: var(--chain-length); }
 }
 @media (prefers-reduced-motion: reduce) {
   .lamp-chain.pulling .lamp-chain-beads,
-  .lamp-chain.pulling .lamp-chain-pull {
+  .lamp-chain.pulling .lamp-chain-pull,
+  .lamp-chain.springing .lamp-chain-beads,
+  .lamp-chain.springing .lamp-chain-pull {
     animation: none;
   }
 }
@@ -801,19 +831,22 @@ body.gallery .home-title {
 }
 
 /* ---- Phone layout ----
-   Windows narrower than 700 px. The same condition is phoneMedia in
-   src/site.config.ts; change both together. The name becomes its initials
-   (a nearly square painting) with the plaque beside it, and the essays hang
-   one per row. Sizes are larger fractions of the window than on a computer
-   so that text stays readable. */
+   Windows narrower than 700 px. The full name runs nearly the width of the
+   screen, with a little room on its right for the end of the lamp and its
+   pull chain; the plaque hangs centred below it, wide and just tall enough
+   for the portrait; the lamp's light reaches down over the plaque; and the
+   essays hang one per row. Sizes are larger fractions of the window than on a
+   computer so that text stays readable. */
 @media (max-width: 699.98px) {
   :root {
-    --name-width: 41vw;             /* the initials painting */
-    --plaque-width: 41vw;
-    --plaque-gap: 3vw;
-    --lamp-unit: calc(66vw / 100);  /* the lamp keeps its computer proportions */
-    --lamp-extend: 6vw;
-    /* The pull chain, larger than the lamp's proportions so it can be seen and tapped. */
+    --name-width: 86vw;
+    --lamp-extend: 6vw;             /* room for the chain to the right of the name */
+    --plaque-width: 70vw;
+    --plaque-gap: 4vw;              /* between the name and the plaque below it */
+    --portrait-height: 20vw;
+    --plaque-box-height: calc(var(--portrait-height) + 2 * (var(--plaque-rule-inset) + var(--portrait-gap-to-rule)));
+    --lamp-phone-light-depth: 2;    /* the light fades out at this many times the depth of the plaque's bottom below the hood */
+    /* The pull chain, larger than the lamp's proportions so it can be seen and dragged. */
     --chain-x: calc(var(--lamp-inset) + 2.2vw);
     --chain-bead-size: 1.1vw;
     --chain-bead-pitch: 1.6vw;
@@ -821,6 +854,7 @@ body.gallery .home-title {
     --chain-pull-width: 2vw;
     --chain-pull-height: 5vw;
     --chain-pull-distance: 4vw;
+    --chain-hit-width: max(9vw, 32px);
 
     --plaque-font-size: 3vw;
     --plaque-padding-y: 2.5vw;
@@ -828,11 +862,7 @@ body.gallery .home-title {
     --plaque-rule-inset: 1.2vw;
     --plaque-credit-font-size: 2.2vw;
     --plaque-credit-inset: 2.5vw;
-    --plaque-side-gap: 1.5vw;       /* between the text and the portrait below it */
-    /* Below the text here: the plaque's height less the top padding, the
-       text (heading line, its 0.6em margin, one line of description: 3.5
-       lines' worth), the gap, and the space kept clear of the gold line. */
-    --portrait-height: calc(var(--plaque-box-height) - var(--plaque-padding-y) - 3.5 * var(--plaque-font-size) - var(--plaque-side-gap) - var(--plaque-rule-inset) - var(--portrait-gap-to-rule));
+    --plaque-side-gap: 3vw;
     --portrait-gap-to-rule: 0.5vw;
     --portrait-hover-lift: 0.6vw;
     --plaque-shadow: 0.5vw 1vw 2vw rgb(0 0 0 / 0.7),
@@ -849,23 +879,29 @@ body.gallery .home-title {
     --divider-width: var(--gallery-painting-width);
     --divider-ornament-width: 24vw;
   }
-  .painted-name.name-full {
-    display: none;
+  /* One column: lamp, name, plaque. Shifted left by half the lamp's extra
+     length so the whole fixture sits centred on the screen. */
+  .exhibit.has-plaque {
+    grid-template-columns: var(--name-width);
+    position: relative;
+    left: calc(var(--lamp-extend) / -2);
   }
-  .painted-name.name-initials {
-    display: block;
+  .exhibit .plaque {
+    justify-self: center;
+    margin: var(--plaque-gap) 0 0;
+  }
+  /* The plaque is below the painting, and the light reaches down over it. */
+  .lamp {
+    --plaque-x1: calc(var(--box-left) + (var(--name-width) - var(--plaque-width)) / 2);
+    --plaque-y1: calc(var(--art-y2) + var(--name-width) * var(--header-art-below) + var(--plaque-gap));
+    --lamp-light-depth: calc(var(--plaque-y2) * var(--lamp-phone-light-depth));
+  }
+  /* The exhibit ends at the plaque here, so the divider sits halfway between
+     the plaque and the essays. */
+  .gallery-divider {
+    transform: translateY(calc(var(--gallery-top-space) / 2));
   }
   .essay-gallery {
     grid-template-columns: var(--gallery-painting-width);
-  }
-  /* The plaque is narrow here: the portrait goes below the text, and reaches
-     down to near the gold line. */
-  .plaque-with-side {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    row-gap: var(--plaque-side-gap);
-  }
-  .plaque-with-side .plaque-side {
-    margin-top: 0;
   }
 }

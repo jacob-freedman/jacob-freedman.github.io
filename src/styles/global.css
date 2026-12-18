@@ -51,6 +51,21 @@
   --lamp-support-2-x: 37.5%;
   --lamp-support-3-x: 62.5%;
   --lamp-support-4-x: 87.5%;
+  --lamp-extend: 4vw;               /* the lamp reaches this far past the plaque's right edge, for the pull chain */
+
+  /* Pull chain (hangs from the right end of the hood; switches the lamp) */
+  --chain-x: calc(var(--lamp-inset) + 1.5 * var(--lamp-unit)); /* from the lamp's right end to the chain */
+  --chain-bead-size: calc(0.42 * var(--lamp-unit));
+  --chain-bead-pitch: calc(0.62 * var(--lamp-unit));  /* bead to bead, with a short link between */
+  --chain-link-width: calc(0.1 * var(--lamp-unit));
+  --chain-pull-width: calc(0.8 * var(--lamp-unit));   /* the brass pull at the end */
+  --chain-pull-height: calc(2 * var(--lamp-unit));
+  --chain-hit-width: max(calc(5 * var(--lamp-unit)), 28px); /* clickable width around the chain (not drawn) */
+  --chain-hover-brightness: 1.35;   /* the chain brightens by this much under the mouse */
+  --chain-pull-distance: calc(1.6 * var(--lamp-unit)); /* how far a pull draws the chain down */
+  --chain-pull-time: 0.6s;          /* the whole pull: down, then springing back */
+  --chain-switch-at: 180ms;         /* the lamp switches this long into the pull (at its lowest point) */
+  --lamp-switch-time: 0.15s;        /* how quickly the light comes on or goes off */
 
   /* ---- Essay gallery (home page, below the name) ----
      Each essay: a framed painting, dim until the mouse is over it, its plaque beneath. */
@@ -96,6 +111,18 @@
   --portrait-hover-lift: 0.25vw;    /* and lifts it up by this much */
   --portrait-hover-time: 0.35s;
   --portrait-color: #6491b8;        /* the portrait is filled with this colour, under its carved light and shade */
+  /* Glowing eyes on the portrait when the lamp is off. Positions are the eye
+     centres as fractions of the portrait's width and height (measured on
+     portrait-relief-raised.png); the size is the glow's diameter as a fraction
+     of the portrait's width. */
+  --eye-glow-color: #ff2414;
+  --eye-glow-size: 0.11;
+  --eye-left-x: 0.339;
+  --eye-left-y: 0.332;
+  --eye-right-x: 0.566;
+  --eye-right-y: 0.335;
+  --eye-glow-on-time: 1.2s;         /* the glow creeps in after the lamp goes off */
+  --eye-glow-off-time: 0.15s;       /* and vanishes as soon as it comes back on */
   --dev-color-panel-inset: 1rem;    /* preview-only colour pickers (DevColorPicker): distance from the bottom-left corner */
   /* The plaque's height and position come from the header artwork: it is this
      fraction of the artwork's height (the letters with their gold frames, or
@@ -173,6 +200,7 @@ body.gallery .home-title {
 /* The lamp takes up the space above the name and the plaque. */
 .lamp {
   grid-column: 1 / -1;
+  margin-right: calc(-1 * var(--lamp-extend)); /* reaches past the plaque without moving the name and plaque */
   --lamp-height: calc(var(--lamp-plate-height) + var(--lamp-arm-length) + var(--lamp-hood-height));
   position: relative;
   height: calc(var(--lamp-height) + var(--lamp-gap));
@@ -240,7 +268,8 @@ body.gallery .home-title {
    the top edge), so there are no seams. "screen" blending adds light to
    whatever is under it, wall or painting. */
 .lamp-glow,
-.lamp-shade {
+.lamp-shade,
+.lamp-dark {
   position: absolute;
   top: var(--lamp-height);
   /* From the spill past the hood's left end to the spill past its right end. */
@@ -316,7 +345,8 @@ body.gallery .home-title {
    painting's rectangle so the wall around it is untouched; headers that are
    not a rectangle (painted letters) publish no --header-art-side and get no
    shading. */
-.lamp-shade {
+.lamp-shade,
+.lamp-dark {
   --glow-color: #fff;
   --shade-dark: color-mix(in srgb, #fff calc(var(--lamp-ambient) * 100%), #000);
   /* The same two fades as the light, multiplied together: downward, and
@@ -387,7 +417,134 @@ body.gallery .home-title {
   );
 }
 /* Without a plaque, only the painting is shaded. */
-.exhibit:not(.has-plaque) .lamp-shade {
+/* With the lamp off, the shading is even: the unlit level everywhere it
+   used to fall. It is a copy of the shading box with a flat colour. */
+.lamp-dark {
+  background: color-mix(in srgb, #fff calc(var(--lamp-ambient) * 100%), #000);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.lamp-shade,
+.lamp-dark,
+.lamp-glow {
+  transition: opacity var(--lamp-switch-time) ease;
+}
+.lamp-dark {
+  opacity: 0;
+}
+.lamp-off .lamp-glow,
+.lamp-off .lamp-shade {
+  opacity: 0;
+}
+.lamp-off .lamp-dark {
+  opacity: 1;
+}
+.lamp-hood {
+  transition: box-shadow var(--lamp-switch-time) ease;
+}
+.lamp-off .lamp-hood {
+  box-shadow: none; /* no bulb glowing under the hood */
+}
+
+/* The pull chain: a button the width of --chain-hit-width (easy to hit),
+   drawn as a thin column of brass beads with a brass pull at the end. It hangs
+   from under the hood to halfway down the plaque. */
+.lamp-chain {
+  --chain-top: var(--lamp-height);
+  --chain-length: calc(
+    var(--lamp-gap) + var(--name-width) * var(--header-art-above) +
+      var(--name-width) * var(--header-art-height) * (1 - var(--plaque-height)) / 2 +
+      var(--plaque-box-height) / 2 - var(--chain-pull-height)
+  );
+  position: absolute;
+  z-index: 3;
+  top: var(--chain-top);
+  right: calc(var(--chain-x) - var(--chain-hit-width) / 2);
+  width: var(--chain-hit-width);
+  height: calc(var(--chain-length) + var(--chain-pull-height));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lamp-chain-beads,
+.lamp-chain-pull {
+  position: absolute;
+  left: 50%;
+  transition: filter 0.2s ease;
+}
+.lamp-chain-beads {
+  top: 0;
+  /* Wider than a bead, so no bead touches the edge of the box. */
+  width: calc(2 * var(--chain-bead-size));
+  height: var(--chain-length);
+  margin-left: calc(-1 * var(--chain-bead-size));
+  /* Each bead is a whole circle centred in its own tile (one tile per bead,
+     repeated down the chain): a small shine at the upper left over a round
+     brass body that darkens toward its edge. Behind them runs the thin link. */
+  background:
+    radial-gradient(
+        circle calc(0.2 * var(--chain-bead-size)) at 40% 38%,
+        var(--brass-highlight) 0%,
+        transparent 100%
+      )
+      top center / var(--chain-bead-size) var(--chain-bead-pitch) repeat-y,
+    radial-gradient(
+        circle calc(0.5 * var(--chain-bead-size)) at 50% 50%,
+        var(--brass) 0%,
+        var(--brass) 45%,
+        var(--brass-shadow) 88%,
+        transparent 100%
+      )
+      top center / var(--chain-bead-size) var(--chain-bead-pitch) repeat-y,
+    linear-gradient(var(--brass-shadow), var(--brass-shadow)) center / var(--chain-link-width) 100% no-repeat;
+}
+.lamp-chain-pull {
+  top: var(--chain-length);
+  width: var(--chain-pull-width);
+  height: var(--chain-pull-height);
+  margin-left: calc(var(--chain-pull-width) / -2);
+  border-radius: 40% 40% 50% 50% / 25% 25% 75% 75%; /* a small teardrop */
+  background: linear-gradient(
+    to right,
+    var(--brass-shadow) 0%,
+    var(--brass-highlight) 35%,
+    var(--brass) 60%,
+    var(--brass-shadow) 100%
+  );
+}
+.lamp-chain:hover .lamp-chain-beads,
+.lamp-chain:hover .lamp-chain-pull,
+.lamp-chain:focus-visible .lamp-chain-beads,
+.lamp-chain:focus-visible .lamp-chain-pull {
+  filter: brightness(var(--chain-hover-brightness));
+}
+.lamp-chain:focus-visible {
+  outline: 1px dotted var(--brass-highlight);
+}
+/* A pull: down quickly, then back up with a small bounce. */
+.lamp-chain.pulling .lamp-chain-beads,
+.lamp-chain.pulling .lamp-chain-pull {
+  animation: lamp-chain-pull var(--chain-pull-time) linear;
+}
+@keyframes lamp-chain-pull {
+  0% { transform: translateY(0); animation-timing-function: ease-in; }
+  30% { transform: translateY(var(--chain-pull-distance)); animation-timing-function: ease-out; }
+  62% { transform: translateY(calc(-0.18 * var(--chain-pull-distance))); animation-timing-function: ease-in-out; }
+  82% { transform: translateY(calc(0.06 * var(--chain-pull-distance))); animation-timing-function: ease-in-out; }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lamp-chain.pulling .lamp-chain-beads,
+  .lamp-chain.pulling .lamp-chain-pull {
+    animation: none;
+  }
+}
+
+.exhibit:not(.has-plaque) .lamp-shade,
+.exhibit:not(.has-plaque) .lamp-dark {
   clip-path: polygon(
     var(--art-x1) var(--art-y1), var(--art-x2) var(--art-y1),
     var(--art-x2) var(--art-y2), var(--art-x1) var(--art-y2)
@@ -526,6 +683,7 @@ body.gallery .home-title {
    src/assets/portrait/README.md) still works. */
 .plaque-portrait-link {
   display: block;
+  position: relative; /* the eye glows are placed from its corner */
   flex: none;
   width: var(--portrait-width);
   height: var(--portrait-height);
@@ -545,6 +703,50 @@ body.gallery .home-title {
 .plaque-portrait-link:hover .relief-portrait img,
 .plaque-portrait-link:focus-visible .relief-portrait img {
   filter: contrast(var(--portrait-hover-relief));
+  transform: translateY(calc(-1 * var(--portrait-hover-lift)));
+}
+
+/* The glowing eyes: a hot centre fading out through red. They sit above the
+   lamp's shading (z-index 2), so the dark does not dim them, and add their
+   light to the portrait ("screen"). */
+.portrait-eye {
+  --eye-d: calc(var(--portrait-width) * var(--eye-glow-size));
+  position: absolute;
+  z-index: 2;
+  width: var(--eye-d);
+  height: var(--eye-d);
+  margin: calc(var(--eye-d) / -2) 0 0 calc(var(--eye-d) / -2);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    color-mix(in srgb, var(--eye-glow-color) 40%, #fff) 0%,
+    var(--eye-glow-color) 22%,
+    color-mix(in srgb, var(--eye-glow-color) 45%, transparent) 50%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity var(--eye-glow-off-time) ease,
+    transform var(--portrait-hover-time) ease;
+}
+.portrait-eye-left {
+  left: calc(var(--portrait-width) * var(--eye-left-x));
+  top: calc(var(--portrait-height) * var(--eye-left-y));
+}
+.portrait-eye-right {
+  left: calc(var(--portrait-width) * var(--eye-right-x));
+  top: calc(var(--portrait-height) * var(--eye-right-y));
+}
+.lamp-off .portrait-eye {
+  opacity: 1;
+  transition:
+    opacity var(--eye-glow-on-time) ease-in,
+    transform var(--portrait-hover-time) ease;
+}
+.plaque-portrait-link:hover .portrait-eye,
+.plaque-portrait-link:focus-visible .portrait-eye {
   transform: translateY(calc(-1 * var(--portrait-hover-lift)));
 }
 
@@ -606,10 +808,19 @@ body.gallery .home-title {
    so that text stays readable. */
 @media (max-width: 699.98px) {
   :root {
-    --name-width: 42vw;             /* the initials painting */
-    --plaque-width: 42vw;
+    --name-width: 41vw;             /* the initials painting */
+    --plaque-width: 41vw;
     --plaque-gap: 3vw;
     --lamp-unit: calc(66vw / 100);  /* the lamp keeps its computer proportions */
+    --lamp-extend: 6vw;
+    /* The pull chain, larger than the lamp's proportions so it can be seen and tapped. */
+    --chain-x: calc(var(--lamp-inset) + 2.2vw);
+    --chain-bead-size: 1.1vw;
+    --chain-bead-pitch: 1.6vw;
+    --chain-link-width: 0.25vw;
+    --chain-pull-width: 2vw;
+    --chain-pull-height: 5vw;
+    --chain-pull-distance: 4vw;
 
     --plaque-font-size: 3vw;
     --plaque-padding-y: 2.5vw;

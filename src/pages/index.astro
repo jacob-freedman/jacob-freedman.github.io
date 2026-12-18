@@ -31,6 +31,9 @@ const essays = allEssays.slice(0, 5);
       <p>Engineer. PhD student.</p>
       <a slot="side" class="plaque-portrait-link" href={url('/about/')} aria-label="About Jacob Freedman">
         <ReliefPortrait mode="raised" fill="var(--portrait-color)" alt="" />
+        {/* Red glows over the eyes, seen only when the lamp is off. */}
+        <span class="portrait-eye portrait-eye-left" aria-hidden="true"></span>
+        <span class="portrait-eye portrait-eye-right" aria-hidden="true"></span>
       </a>
     </Plaque>
   </Exhibit>

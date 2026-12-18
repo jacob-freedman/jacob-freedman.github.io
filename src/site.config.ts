@@ -5,5 +5,7 @@
 export const homeHeader = 'torn-starry-night';
 
 // The frame on every essay painting in the home-page gallery: a style from
-// src/headers/frames.ts, and its width as a fraction of the painting's width.
-export const essayFrame = { style: 'antique-gold', width: 0.05 };
+// src/headers/frames.ts, its width as a fraction of the painting's width, and
+// the canvas's width / height. Every essay's frame is the same size; each
+// painting is cropped evenly from its centre to fill the canvas.
+export const essayFrame = { style: 'antique-gold', width: 0.05, aspect: 5 / 4 };

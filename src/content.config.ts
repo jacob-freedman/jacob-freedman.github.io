@@ -45,6 +45,9 @@ const essays = defineCollection({
     // gallery, an image file in the essay's folder, and its credit line.
     painting: image().optional(),
     paintingCredit: z.string().optional(),
+    // Optional: place in the gallery. Essays with a position come first,
+    // lowest number first; the rest follow, newest first.
+    galleryPosition: z.number().optional(),
   }),
 });
 

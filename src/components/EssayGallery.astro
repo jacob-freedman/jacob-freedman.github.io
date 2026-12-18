@@ -1,14 +1,13 @@
 ---
 // The gallery of essays on the home page: each essay hangs as a framed
-// painting with its own picture lamp above it and its plaque below, three to
-// a row. The whole piece links to the essay. An essay names its painting in
+// painting with its plaque below, three to a row. The paintings hang dim and
+// brighten when the mouse is over them (or the link has keyboard focus). The whole piece links to the essay. An essay names its painting in
 // its front matter (painting, paintingCredit); see src/content.config.ts.
 // Sizes and spacing are the "Essay gallery" variables in src/styles/global.css.
 
 import type { CollectionEntry } from 'astro:content';
 import FramedPainting from './FramedPainting.astro';
 import Plaque from './Plaque.astro';
-import { framedBox } from '../lib/headerArt';
 import { essayFrame } from '../site.config';
 import { url } from '../lib/paths';
 
@@ -16,7 +15,11 @@ interface Props {
   essays: CollectionEntry<'essays'>[];
 }
 
-const { essays } = Astro.props;
+// Essays with a galleryPosition first (lowest first), then the rest in the
+// order given (newest first).
+const essays = [...Astro.props.essays].sort(
+  (a, b) => (a.data.galleryPosition ?? Infinity) - (b.data.galleryPosition ?? Infinity),
+);
 ---
 
 {
@@ -24,23 +27,14 @@ const { essays } = Astro.props;
     <section class="essay-gallery" aria-label="Essays">
       {essays.map((essay) => {
         const { painting, paintingCredit, title, date, summary } = essay.data;
-        const { ratio } = framedBox(painting, essayFrame.width);
         return (
-          <a class="essay-piece" href={url(`/essays/${essay.id}/`)} style={`--art-ratio: ${ratio.toFixed(5)}`}>
-            <div class="lamp" aria-hidden="true">
-              <div class="lamp-support">
-                <div class="lamp-plate" />
-                <div class="lamp-arm" />
-              </div>
-              <div class="lamp-hood" />
-              <div class="lamp-shade" />
-              <div class="lamp-glow" />
-            </div>
+          <a class="essay-piece" href={url(`/essays/${essay.id}/`)}>
             <FramedPainting
               id={`essay-${essay.id}`}
               painting={painting}
               frame={essayFrame.style}
               frameWidth={essayFrame.width}
+              aspect={essayFrame.aspect}
               alt={paintingCredit ?? ''}
             />
             <Plaque title={title} date={String(date.getUTCFullYear())} credits={paintingCredit ? [paintingCredit] : []}>

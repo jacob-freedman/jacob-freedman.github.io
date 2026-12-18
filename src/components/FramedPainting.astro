@@ -1,7 +1,8 @@
 ---
 // A painting in a lit, gilded frame, drawn as an SVG at build time like the
 // header frames (see GildFilter.astro). The SVG is exactly the framed
-// picture, frame included, so it scales with whatever box holds it.
+// picture, frame included, so it scales with whatever box holds it. The
+// painting is cropped from its centre to fill a canvas of the given aspect.
 // Without an image, the canvas is left blank in the plaque colour.
 
 import type { ImageMetadata } from 'astro';
@@ -14,15 +15,16 @@ interface Props {
   painting?: ImageMetadata;
   frame: string; // a style from src/headers/frames.ts
   frameWidth: number; // as a fraction of the painting's width
+  aspect: number; // canvas width / height
   alt: string;
 }
 
-const { id, painting, frame: frameName, frameWidth, alt } = Astro.props;
+const { id, painting, frame: frameName, frameWidth, aspect, alt } = Astro.props;
 const frame = frames[frameName];
 if (!frame) {
   throw new Error(`Frame "${frameName}" is not in src/headers/frames.ts. Available: ${Object.keys(frames).join(', ')}.`);
 }
-const { W, H, F } = framedBox(painting, frameWidth);
+const { W, H, F } = framedBox(aspect, frameWidth);
 const vb = { x: -F, y: -F, w: W + 2 * F, h: H + 2 * F };
 const paint = painting ? await placePainting(painting, { x1: 0, y1: 0, x2: W, y2: H }, [0.5, 0.5], 1) : undefined;
 const rings = frameRings(frame, F);

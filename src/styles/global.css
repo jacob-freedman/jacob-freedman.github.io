@@ -841,18 +841,18 @@ body.gallery .home-title {
 }
 
 /* ---- Phone layout ----
-   Windows narrower than 700 px. The full name runs nearly the width of the
-   screen, with a little room on its right for the end of the lamp and its
-   pull chain; the plaque hangs centred below it, wide and just tall enough
+   Windows narrower than 700 px. The full name is centred on the screen and
+   runs most of its width, leaving room on its right for the end of the lamp
+   and its pull chain; the plaque hangs centred below it, wide and just tall enough
    for the portrait; the lamp's light reaches down over the plaque; and the
    essays hang one per row. Sizes are larger fractions of the window than on a
    computer so that text stays readable. */
 @media (max-width: 699.98px) {
   :root {
-    --name-width: 86vw;
+    --name-width: 78.5vw;
     --lamp-unit: 1.5vw;             /* the lamp, thicker in proportion than on a computer, so it suits the chain */
     --lamp-extend: 7.5vw;           /* room for the chain to the right of the name */
-    --plaque-gap: 4vw;              /* between the name and the plaque below it */
+    --plaque-gap: 1.75vw;           /* between the name and the plaque below it (plus the header's thin margin) */
     --lamp-phone-light-depth: 2;    /* the light fades out at this many times the depth of the plaque's bottom below the hood */
     /* The pull chain keeps the lamp's proportions; a finger needs room to
        grab and drag it. */
@@ -889,29 +889,29 @@ body.gallery .home-title {
   .painted-name.name-phone {
     display: block;
   }
-  /* The name's plaque: half the height and 70% of the width it had, just tall
-     enough for the portrait and two lines of text. Set here on the exhibit so
-     the essay plaques keep their own sizes; the variables built from these
-     are repeated so they use these values. */
+  /* The name's plaque, just tall enough for the portrait and two lines of
+     text. Its sizes are in --plaque-unit, a hundredth of the name's width
+     when the name was 86% of the screen, so the plaque grows and shrinks in
+     step with the name. Set here on the exhibit so the essay plaques keep
+     their own sizes; the variables built from these are repeated so they use
+     these values. */
   .exhibit {
-    --plaque-width: 49vw;
-    --plaque-box-height: 11.7vw;
-    --plaque-font-size: 2.2vw;
-    --plaque-padding-y: 1.6vw;
-    --plaque-padding-x: 2.2vw;
+    --plaque-unit: calc(var(--name-width) / 86);
+    --plaque-width: calc(49 * var(--plaque-unit));
+    --plaque-box-height: calc(11.7 * var(--plaque-unit));
+    --plaque-font-size: calc(2.2 * var(--plaque-unit));
+    --plaque-padding-y: calc(1.6 * var(--plaque-unit));
+    --plaque-padding-x: calc(2.2 * var(--plaque-unit));
     --plaque-padding: var(--plaque-padding-y) var(--plaque-padding-x);
-    --plaque-rule-inset: 0.8vw;
-    --plaque-side-gap: 2vw;
-    --portrait-gap-to-rule: 0.3vw;
+    --plaque-rule-inset: calc(0.8 * var(--plaque-unit));
+    --plaque-side-gap: calc(2 * var(--plaque-unit));
+    --portrait-gap-to-rule: calc(0.3 * var(--plaque-unit));
     --portrait-height: calc(var(--plaque-box-height) - 2 * (var(--plaque-rule-inset) + var(--portrait-gap-to-rule)));
     --portrait-width: calc(var(--portrait-height) * 938 / 1348);
   }
-  /* One column: lamp, name, plaque. Shifted left by half the lamp's extra
-     length so the whole fixture sits centred on the screen. */
+  /* One column: lamp, name, plaque. */
   .exhibit.has-plaque {
     grid-template-columns: var(--name-width);
-    position: relative;
-    left: calc(var(--lamp-extend) / -2);
   }
   .exhibit .plaque {
     justify-self: center;

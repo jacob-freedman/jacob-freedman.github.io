@@ -2,7 +2,7 @@
 title: "Example essay: transmission past a side-coupled resonator"
 date: 2026-12-17
 tags: [example, coupled-mode theory]
-draft: true
+draft: false
 summary: "A placeholder essay showing a figure stored next to the text. Delete this folder when you write a real essay."
 grownFrom: 2026-12-17-example-note
 ---

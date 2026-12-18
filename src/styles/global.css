@@ -145,6 +145,12 @@
 
 /* ---- Functional rules (not design choices) ---- */
 
+/* Nothing may make the page wider than the window: a phone would then load
+   slightly zoomed in, with room to zoom out. */
+html {
+  overflow-x: hidden;
+}
+
 /* Keep figures inside the page width. */
 img,
 svg {
@@ -163,6 +169,10 @@ svg {
   display: block;
   width: 100%;
   height: auto;
+}
+/* The phone copy of the name (plain frame) is for the phone layout only. */
+.painted-name.name-phone {
+  display: none;
 }
 
 /* ---- Museum wall (pages using BaseLayout with gallery) ---- */
@@ -840,21 +850,15 @@ body.gallery .home-title {
 @media (max-width: 699.98px) {
   :root {
     --name-width: 86vw;
-    --lamp-extend: 6vw;             /* room for the chain to the right of the name */
-    --plaque-width: 70vw;
+    --lamp-unit: 1.5vw;             /* the lamp, thicker in proportion than on a computer, so it suits the chain */
+    --lamp-extend: 7.5vw;           /* room for the chain to the right of the name */
     --plaque-gap: 4vw;              /* between the name and the plaque below it */
-    --portrait-height: 20vw;
-    --plaque-box-height: calc(var(--portrait-height) + 2 * (var(--plaque-rule-inset) + var(--portrait-gap-to-rule)));
     --lamp-phone-light-depth: 2;    /* the light fades out at this many times the depth of the plaque's bottom below the hood */
-    /* The pull chain, larger than the lamp's proportions so it can be seen and dragged. */
-    --chain-x: calc(var(--lamp-inset) + 2.2vw);
-    --chain-bead-size: 1.1vw;
-    --chain-bead-pitch: 1.6vw;
-    --chain-link-width: 0.25vw;
-    --chain-pull-width: 2vw;
-    --chain-pull-height: 5vw;
-    --chain-pull-distance: 4vw;
+    /* The pull chain keeps the lamp's proportions; a finger needs room to
+       grab and drag it. */
     --chain-hit-width: max(9vw, 32px);
+    --chain-drag-max: 16vw;
+    --chain-drag-switch: 4vw;
 
     --plaque-font-size: 3vw;
     --plaque-padding-y: 2.5vw;
@@ -878,6 +882,29 @@ body.gallery .home-title {
 
     --divider-width: var(--gallery-painting-width);
     --divider-ornament-width: 24vw;
+  }
+  .painted-name.name-full {
+    display: none;
+  }
+  .painted-name.name-phone {
+    display: block;
+  }
+  /* The name's plaque: half the height and 70% of the width it had, just tall
+     enough for the portrait and two lines of text. Set here on the exhibit so
+     the essay plaques keep their own sizes; the variables built from these
+     are repeated so they use these values. */
+  .exhibit {
+    --plaque-width: 49vw;
+    --plaque-box-height: 11.7vw;
+    --plaque-font-size: 2.2vw;
+    --plaque-padding-y: 1.6vw;
+    --plaque-padding-x: 2.2vw;
+    --plaque-padding: var(--plaque-padding-y) var(--plaque-padding-x);
+    --plaque-rule-inset: 0.8vw;
+    --plaque-side-gap: 2vw;
+    --portrait-gap-to-rule: 0.3vw;
+    --portrait-height: calc(var(--plaque-box-height) - 2 * (var(--plaque-rule-inset) + var(--portrait-gap-to-rule)));
+    --portrait-width: calc(var(--portrait-height) * 938 / 1348);
   }
   /* One column: lamp, name, plaque. Shifted left by half the lamp's extra
      length so the whole fixture sits centred on the screen. */

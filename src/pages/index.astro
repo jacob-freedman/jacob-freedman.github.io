@@ -11,7 +11,7 @@ import Plaque from '../components/Plaque.astro';
 import EssayGallery from '../components/EssayGallery.astro';
 import ReliefPortrait from '../components/ReliefPortrait.astro';
 import { getPublished } from '../lib/collections';
-import { homeHeader } from '../site.config';
+import { homeHeader, phoneMedia, phoneNameFrame } from '../site.config';
 import { url } from '../lib/paths';
 
 const showSections = false;
@@ -25,6 +25,7 @@ const essays = allEssays.slice(0, 5);
   <Exhibit>
     <h1 class="home-title">
       <HomeHeader header={homeHeader} />
+      <HomeHeader header={homeHeader} frame={phoneNameFrame} variant="phone" media={phoneMedia} />
     </h1>
     <Plaque slot="plaque" title="Jacob Freedman" date="1999">
       <p>Engineer. PhD student.</p>

@@ -15,12 +15,17 @@
 // src/content.config.ts).
 //
 // Usage:  <TornCanvas header="torn-starry-night" />
-//         <TornCanvas header="torn-starry-night" initials media="(max-width: 699.98px)" />
+//         <TornCanvas header="torn-starry-night" frame="antique-gold" variant="phone" media="(max-width: 699.98px)" />
 //
 // initials: tear only the first letter of each word (JF for Jacob Freedman).
+// frame: use this frame style from src/headers/frames.ts instead of the one
+// in header.json (the phone layout uses the plain antique gold, because the
+// carved frame's details are smaller than a pixel at phone size).
+// variant: a name for this copy, added as the class name-<variant>, so CSS can
+// show one copy and hide another (default "full").
 // media: the artwork measurements this header publishes to the page (see
-// artGeometryCss) apply only when this CSS media condition holds. (Neither
-// is used at the moment; they were for an earlier phone layout.)
+// artGeometryCss) apply only when this CSS media condition holds. The phone
+// copy uses this so its own measurements apply on phones.
 
 import { getEntry } from 'astro:content';
 import { frames } from '../headers/frames';
@@ -31,18 +36,21 @@ import GildFilter from './GildFilter.astro';
 interface Props {
   header: string;
   initials?: boolean;
+  frame?: string;
+  variant?: string;
   media?: string;
 }
 
-const { header, initials = false, media } = Astro.props;
+const { header, initials = false, media, frame: frameOverride, variant = 'full' } = Astro.props;
 const entry = await getEntry('headers', header);
 if (!entry) {
   throw new Error(`No header named "${header}". Expected src/headers/${header}/header.json.`);
 }
 const cfg = initials
   ? { ...entry.data, text: entry.data.text.split(/\s+/).map((w) => w[0]).join('') }
-  : entry.data;
+  : { ...entry.data };
 const tear = cfg.tear;
+if (frameOverride) cfg.frame = frameOverride;
 const frame = frames[cfg.frame];
 if (!frame) {
   throw new Error(
@@ -237,12 +245,12 @@ const slits: Slit[] = lines.map((line) => {
   };
 });
 
-const id = `tc-${header}${initials ? '-initials' : ''}`;
+const id = `tc-${header}-${variant}${initials ? '-initials' : ''}`;
 ---
 
 <style is:inline set:html={geometryCss}></style>
 <svg
-  class:list={['painted-name', initials ? 'name-initials' : 'name-full']}
+  class:list={['painted-name', `name-${variant}`]}
   viewBox={`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`}
   role="img"
   aria-label={cfg.text}

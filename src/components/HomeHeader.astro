@@ -12,13 +12,15 @@ interface Props {
   header: string;
   initials?: boolean; // torn-canvas headers only: just the initials
   media?: string; // torn-canvas headers only: see TornCanvas.astro
+  frame?: string; // torn-canvas headers only: see TornCanvas.astro
+  variant?: string; // torn-canvas headers only: see TornCanvas.astro
 }
 
-const { header, initials, media } = Astro.props;
+const { header, initials, media, frame, variant } = Astro.props;
 const entry = await getEntry('headers', header);
 if (!entry) {
   throw new Error(`No header named "${header}". Expected src/headers/${header}/header.json.`);
 }
 ---
 
-{entry.data.style === 'torn-canvas' ? <TornCanvas header={header} initials={initials} media={media} /> : <PaintedName header={header} />}
+{entry.data.style === 'torn-canvas' ? <TornCanvas header={header} initials={initials} media={media} frame={frame} variant={variant} /> : <PaintedName header={header} />}

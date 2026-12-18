@@ -851,7 +851,7 @@ body.gallery .home-title {
   :root {
     --name-width: 78.5vw;
     --lamp-unit: 1.5vw;             /* the lamp, thicker in proportion than on a computer, so it suits the chain */
-    --lamp-extend: 7.5vw;           /* room for the chain to the right of the name */
+    --lamp-extend: 7.5vw;           /* how far the lamp reaches past the name on each side; the chain hangs on the right */
     --plaque-gap: 1.75vw;           /* between the name and the plaque below it (plus the header's thin margin) */
     --lamp-phone-light-depth: 2;    /* the light fades out at this many times the depth of the plaque's bottom below the hood */
     /* The pull chain keeps the lamp's proportions; a finger needs room to
@@ -917,8 +917,12 @@ body.gallery .home-title {
     justify-self: center;
     margin: var(--plaque-gap) 0 0;
   }
-  /* The plaque is below the painting, and the light reaches down over it. */
+  /* The lamp reaches as far past the name on the left as on the right (where
+     the chain hangs), so it is centred over the name. The plaque is below the
+     painting, and the light reaches down over it. */
   .lamp {
+    margin-left: calc(-1 * var(--lamp-extend));
+    --box-left: calc(var(--lamp-glow-spill) - var(--lamp-inset) + var(--lamp-extend));
     --plaque-x1: calc(var(--box-left) + (var(--name-width) - var(--plaque-width)) / 2);
     --plaque-y1: calc(var(--art-y2) + var(--name-width) * var(--header-art-below) + var(--plaque-gap));
     --lamp-light-depth: calc(var(--plaque-y2) * var(--lamp-phone-light-depth));

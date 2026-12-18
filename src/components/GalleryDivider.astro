@@ -1,0 +1,28 @@
+---
+// A quiet gold divider between the name and the essay gallery: two hairlines
+// that fade out toward the ends, meeting a small ornament in the middle (an
+// open lozenge holding a solid one, with a curl on each side and two beads).
+// It sits halfway between the bottom of the name's frame and the tops of the
+// first row of essay frames. Sizes and colour are the "Gallery divider"
+// variables in src/styles/global.css.
+---
+
+<div class="gallery-divider" aria-hidden="true">
+  <span class="gallery-divider-line gallery-divider-left"></span>
+  <svg class="gallery-divider-ornament" viewBox="0 0 120 24">
+    <g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">
+      <path d="M60 3 L69 12 L60 21 L51 12 Z" />
+      <path d="M51 12 C46 12 44 8.5 46.5 7 C48.5 6 50 8 48.5 9.2" />
+      <path d="M51 12 C46 12 44 15.5 46.5 17 C48.5 18 50 16 48.5 14.8" />
+      <path d="M69 12 C74 12 76 8.5 73.5 7 C71.5 6 70 8 71.5 9.2" />
+      <path d="M69 12 C74 12 76 15.5 73.5 17 C71.5 18 70 16 71.5 14.8" />
+      <path d="M0 10.5 H36 M0 13.5 H36 M84 10.5 H120 M84 13.5 H120" />
+    </g>
+    <g fill="currentColor">
+      <path d="M60 8 L64 12 L60 16 L56 12 Z" />
+      <circle cx="40" cy="12" r="1.5" />
+      <circle cx="80" cy="12" r="1.5" />
+    </g>
+  </svg>
+  <span class="gallery-divider-line gallery-divider-right"></span>
+</div>

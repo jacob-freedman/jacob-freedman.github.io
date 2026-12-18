@@ -8,6 +8,7 @@
 import type { CollectionEntry } from 'astro:content';
 import FramedPainting from './FramedPainting.astro';
 import Plaque from './Plaque.astro';
+import GalleryDivider from './GalleryDivider.astro';
 import { essayFrame } from '../site.config';
 import { url } from '../lib/paths';
 
@@ -24,6 +25,8 @@ const essays = [...Astro.props.essays].sort(
 
 {
   essays.length > 0 && (
+    <>
+    <GalleryDivider />
     <section class="essay-gallery" aria-label="Essays">
       {essays.map((essay) => {
         const { painting, paintingCredit, title, date, summary } = essay.data;
@@ -44,5 +47,6 @@ const essays = [...Astro.props.essays].sort(
         );
       })}
     </section>
+    </>
   )
 }

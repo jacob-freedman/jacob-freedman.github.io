@@ -1,0 +1,71 @@
+---
+// A colour picker for trying colours live in the local preview (npm run dev).
+// It never appears on the live site.
+//
+// It changes one CSS variable from src/styles/global.css on the whole page,
+// so everything that uses that variable recolours as the colour is dragged.
+// The chosen colour's code is shown next to the swatch, to copy into
+// global.css once a colour is settled. "Reset" goes back to the value in
+// global.css. Reloading the page also does.
+//
+// Usage (any page or layout; several pickers stack in one panel):
+//   import DevColorPicker from '../components/DevColorPicker.astro';
+//   <DevColorPicker variable="--portrait-color" label="Face colour" />
+//
+// The variable must hold a plain colour. The picker starts at the variable's
+// current colour.
+
+interface Props {
+  variable: string; // the CSS variable to change, e.g. "--portrait-color"
+  label?: string;
+}
+
+const { variable, label = variable } = Astro.props;
+---
+
+{
+  import.meta.env.DEV && (
+    <div class="dev-color-picker" data-variable={variable}>
+      <label>
+        {label} <input type="color" />
+      </label>
+      <output />
+      <button type="button">Reset</button>
+      <script is:inline set:html={`
+        (() => {
+          const box = document.currentScript.parentElement;
+          let panel = document.querySelector('.dev-color-panel');
+          if (!panel) {
+            panel = document.createElement('div');
+            panel.className = 'dev-color-panel';
+            document.body.append(panel);
+          }
+          panel.append(box);
+          const root = document.documentElement;
+          const name = box.dataset.variable;
+          const input = box.querySelector('input');
+          const code = box.querySelector('output');
+          // The variable's colour as a hex code (the picker only takes hex).
+          const current = () => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(' + name + ')';
+            panel.append(probe);
+            const rgb = getComputedStyle(probe).color.match(/[\\d.]+/g).slice(0, 3);
+            probe.remove();
+            return '#' + rgb.map((v) => Math.round(+v).toString(16).padStart(2, '0')).join('');
+          };
+          const show = () => { input.value = current(); code.textContent = input.value; };
+          input.addEventListener('input', () => {
+            root.style.setProperty(name, input.value);
+            code.textContent = input.value;
+          });
+          box.querySelector('button').addEventListener('click', () => {
+            root.style.removeProperty(name);
+            show();
+          });
+          show();
+        })();
+      `} />
+    </div>
+  )
+}

@@ -65,6 +65,14 @@
   --gallery-dim: 0.4;               /* brightness of an essay painting at rest, 0 (black) to 1 (full) */
   --gallery-brighten-time: 0.4s;    /* how long it takes to brighten or dim */
 
+  /* ---- Gallery divider (between the name and the essays) ---- */
+  --divider-width: calc(3 * var(--gallery-painting-width) + 2 * var(--gallery-column-gap)); /* as wide as a row of essays */
+  --divider-ornament-width: 9vw;    /* the ornament in the middle; its height follows (5 : 1) */
+  --divider-color: var(--plaque-rule-color);
+  --divider-opacity: 0.55;          /* quiet: partly sunk into the wall */
+  --divider-line-thickness: 1px;    /* each of the two hairlines */
+  --divider-line-gap: calc(var(--divider-ornament-width) / 40); /* between the hairlines, matching the ornament's */
+
   /* ---- Plaque (museum wall label beside the name) ---- */
   --plaque-gap: 3vw;                /* space between the name and the plaque */
   --plaque-width: 16.8vw;           /* just wide enough for the heading on one line and the portrait */
@@ -83,10 +91,12 @@
   --plaque-credit-inset: 0.7vw;     /* distance of the credit from the bottom and right edges */
   --plaque-side-gap: 1vw;           /* with a portrait: space between the text and the portrait */
   --portrait-gap-to-rule: 0.15vw;   /* the portrait reaches up and down to this close to the gold line */
-  --portrait-relief: 1.35;          /* the portrait's light and shade, strengthened by this factor (1 = as made) */
-  --portrait-hover-relief: 2.1;     /* and by this factor while hovered */
-  --portrait-hover-lift: 0.15vw;    /* and lifts it up by this much */
+  --portrait-relief: 2.1;          /* the portrait's light and shade, strengthened by this factor (1 = as made) */
+  --portrait-hover-relief: 3;     /* and by this factor while hovered */
+  --portrait-hover-lift: 0.25vw;    /* and lifts it up by this much */
   --portrait-hover-time: 0.35s;
+  --portrait-color: #6491b8;        /* the portrait is filled with this colour, under its carved light and shade */
+  --dev-color-panel-inset: 1rem;    /* preview-only colour pickers (DevColorPicker): distance from the bottom-left corner */
   /* The plaque's height and position come from the header artwork: it is this
      fraction of the artwork's height (the letters with their gold frames, or
      the framed painting), centred on it. See .plaque below. */
@@ -386,6 +396,40 @@ body.gallery .home-title {
   margin-top: var(--gallery-top-space);
 }
 
+/* The divider: a zero-height row moved down so its middle is halfway between
+   the bottom of the name's frame (which is --header-art-below above the
+   bottom of the exhibit) and the top of the gallery. */
+.gallery-divider {
+  height: 0;
+  width: var(--divider-width);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  color: var(--divider-color);
+  opacity: var(--divider-opacity);
+  transform: translateY(calc((var(--gallery-top-space) - var(--name-width) * var(--header-art-below)) / 2));
+}
+.gallery-divider-ornament {
+  flex: none;
+  width: var(--divider-ornament-width);
+  height: calc(var(--divider-ornament-width) / 5);
+  display: block;
+}
+.gallery-divider-line {
+  flex: 1;
+  height: calc(2 * var(--divider-line-thickness) + var(--divider-line-gap));
+  box-sizing: border-box;
+  border-block: var(--divider-line-thickness) solid currentColor;
+}
+.gallery-divider-left {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 70%);
+  mask-image: linear-gradient(to right, transparent, #000 70%);
+}
+.gallery-divider-right {
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 70%);
+  mask-image: linear-gradient(to left, transparent, #000 70%);
+}
+
 /* One essay: framed painting, plaque. The whole piece is a link. */
 .essay-piece {
   display: block;
@@ -488,6 +532,36 @@ body.gallery .home-title {
 .plaque-portrait-link:focus-visible .relief-portrait img {
   filter: contrast(var(--portrait-hover-relief));
   transform: translateY(calc(-1 * var(--portrait-hover-lift)));
+}
+
+/* The portrait's colour layer moves with it on hover. */
+.plaque-portrait-link .relief-portrait-fill {
+  transition: transform var(--portrait-hover-time) ease;
+}
+.plaque-portrait-link:hover .relief-portrait-fill,
+.plaque-portrait-link:focus-visible .relief-portrait-fill {
+  transform: translateY(calc(-1 * var(--portrait-hover-lift)));
+}
+
+/* Preview-only colour pickers (DevColorPicker, npm run dev only): stacked
+   in a white panel in the bottom-left corner. */
+.dev-color-panel {
+  position: fixed;
+  left: var(--dev-color-panel-inset);
+  bottom: var(--dev-color-panel-inset);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.4rem 0.6rem;
+  background: #fff;
+  color: #000;
+  font: 14px sans-serif;
+}
+.dev-color-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .plaque .plaque-credit {

@@ -1,0 +1,6 @@
+{
+  "width": 938,
+  "height": 1348,
+  "height_scale_px": 160.84,
+  "note": "portrait-height.png: 16-bit grey, 0 = plaque surface, 65535 = height_scale_px pixels of relief"
+}

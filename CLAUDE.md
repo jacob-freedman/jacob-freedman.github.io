@@ -44,3 +44,6 @@ built with Astro (a static site generator) and deployed from GitHub.
 - `npm run dev`: local preview at http://localhost:4321/website/, drafts visible.
 - `npm run build`: production build into `dist/`, drafts excluded.
 - `npm run preview`: serve the built `dist/` locally.
+
+## Relief portrait
+- `src/components/ReliefPortrait.astro` places Jake's coin-style relief portrait (head and shoulders), made to look carved into the plaque. It blends with the surface behind it via `mix-blend-mode: hard-light`. Read `src/assets/portrait/README.md` before placing it or changing the plaque around it.

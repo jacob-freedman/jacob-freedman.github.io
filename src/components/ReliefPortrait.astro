@@ -1,0 +1,80 @@
+---
+// Jake's portrait as a low relief carved into whatever surface it sits on
+// (made for the slate plaque, but it works on any background colour).
+//
+// How it works: the image is a "light layer", grey where 50% grey means
+// "no change", lighter means lit and darker means shadowed. It is drawn with
+// CSS `mix-blend-mode: hard-light`, so it lights and shades the surface behind
+// it instead of covering it. The relief therefore takes on the colour of the
+// plaque, and still looks right if the plaque's colour changes.
+//
+// Usage:
+//   <ReliefPortrait />                                   carved in the plaque's own material
+//   <ReliefPortrait mode="sunken" />                     cut into the surface instead of raised
+//   <ReliefPortrait fill="var(--plaque-rule-color)" />   gilded: the portrait is filled with a colour
+//   <ReliefPortrait class="my-class" style="width: 60%" />
+//
+// Size: it fills the width of its container (keep the aspect ratio of
+// 938 x 1348). Set the width from outside with a class or style.
+// Light comes from the upper left (azimuth 225, elevation 50), the same as the
+// gilded letter frames. To relight it, see src/assets/portrait/README.md.
+//
+// For the blend to work, nothing between this element and the plaque may
+// create its own stacking context (opacity < 1, transform, filter, isolation,
+// or position with z-index). The plaque's own background must be painted on an
+// ancestor of this element.
+
+import raised from '../assets/portrait/portrait-relief-raised.png';
+import sunken from '../assets/portrait/portrait-relief-sunken.png';
+import mask from '../assets/portrait/portrait-mask.png';
+
+interface Props {
+  mode?: 'raised' | 'sunken';
+  fill?: string; // optional colour to fill the portrait with (e.g. gold leaf)
+  class?: string;
+  style?: string;
+  alt?: string;
+}
+
+const {
+  mode = 'raised',
+  fill,
+  class: className,
+  style,
+  alt = 'Portrait of Jake Freedman, carved in relief',
+} = Astro.props;
+const layer = mode === 'sunken' ? sunken : raised;
+---
+
+<span class:list={['relief-portrait', className]} style={style}>
+  {
+    fill && (
+      <span
+        class="relief-portrait-fill"
+        style={`background: ${fill}; -webkit-mask-image: url(${mask.src}); mask-image: url(${mask.src});`}
+      />
+    )
+  }
+  <img src={layer.src} width={layer.width} height={layer.height} alt={alt} />
+</span>
+
+<style>
+  .relief-portrait {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 938 / 1348;
+  }
+  .relief-portrait img {
+    display: block;
+    width: 100%;
+    height: auto;
+    mix-blend-mode: hard-light;
+  }
+  .relief-portrait-fill {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+  }
+</style>

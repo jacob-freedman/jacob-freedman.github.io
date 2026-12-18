@@ -6,6 +6,7 @@
 // Usage:
 //   <Plaque title="Portrait of Jacob Freedman" date="1999" credits={['...']}>
 //     <p>A few lines about the work.</p>
+//     <ReliefPortrait slot="side" />   (optional: shown in the right part)
 //   </Plaque>
 
 interface Props {
@@ -15,11 +16,17 @@ interface Props {
 }
 
 const { title, date, credits = [] } = Astro.props;
+// Something placed in the "side" slot (the relief portrait) takes the right
+// part of the plaque, and the text moves to the left part.
+const hasSide = Astro.slots.has('side');
 ---
 
-<aside class="plaque">
-  <p class="plaque-heading"><cite class="plaque-title">{title}</cite>, {date}</p>
-  <slot />
+<aside class:list={['plaque', { 'plaque-with-side': hasSide }]}>
+  <div class="plaque-text">
+    <p class="plaque-heading"><cite class="plaque-title">{title}</cite>, {date}</p>
+    <slot />
+  </div>
+  {hasSide && <div class="plaque-side"><slot name="side" /></div>}
   {
     credits.length > 0 && (
       <p class="plaque-credit">

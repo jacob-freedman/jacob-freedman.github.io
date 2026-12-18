@@ -67,7 +67,7 @@
 
   /* ---- Plaque (museum wall label beside the name) ---- */
   --plaque-gap: 3vw;                /* space between the name and the plaque */
-  --plaque-width: 22vw;
+  --plaque-width: 16.8vw;           /* just wide enough for the heading on one line and the portrait */
   --plaque-background: #2b3038;     /* slate grey, lighter than the wall */
   --plaque-title-color: #e8e2d4;    /* off-white */
   --plaque-text-color: #a8a090;     /* muted warm grey, for the details */
@@ -76,13 +76,21 @@
   --plaque-rule-inset: 0.35vw;      /* distance of the gold line from the edge */
   --plaque-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --plaque-font-size: 0.7vw;        /* in vw like the plaque itself, so the text always fits */
-  --plaque-padding: 0.7vw 1.1vw;    /* space between the edge and the text */
+  --plaque-padding-y: 0.7vw;        /* space between the top and bottom edges and the text */
+  --plaque-padding-x: 1.1vw;        /* space between the side edges and the text */
+  --plaque-padding: var(--plaque-padding-y) var(--plaque-padding-x);
   --plaque-credit-font-size: 0.5vw; /* painting credit in the bottom-right corner */
   --plaque-credit-inset: 0.7vw;     /* distance of the credit from the bottom and right edges */
+  --plaque-side-gap: 1vw;           /* with a portrait: space between the text and the portrait */
+  --portrait-gap-to-rule: 0.15vw;   /* the portrait reaches up and down to this close to the gold line */
+  --portrait-relief: 1.35;          /* the portrait's light and shade, strengthened by this factor (1 = as made) */
+  --portrait-hover-relief: 2.1;     /* and by this factor while hovered */
+  --portrait-hover-lift: 0.15vw;    /* and lifts it up by this much */
+  --portrait-hover-time: 0.35s;
   /* The plaque's height and position come from the header artwork: it is this
      fraction of the artwork's height (the letters with their gold frames, or
      the framed painting), centred on it. See .plaque below. */
-  --plaque-height: 0.65;
+  --plaque-height: 0.95;
   /* Makes the plaque stand off the wall: a shadow below and to the right,
      and a faint lit edge along the top. */
   --plaque-shadow: 0.15vw 0.3vw 0.6vw rgb(0 0 0 / 0.7),
@@ -440,6 +448,48 @@ body.gallery .home-title {
   color: var(--plaque-title-color);
   margin-bottom: 0.6em;
 }
+/* A plaque with a portrait: text on the left, portrait on the right. */
+.plaque-with-side {
+  display: grid;
+  grid-template-columns: 1fr auto; /* the text takes what the portrait leaves */
+  column-gap: var(--plaque-side-gap);
+  grid-template-rows: minmax(0, 1fr); /* one row, exactly the height inside the padding */
+}
+.plaque-side {
+  min-height: 0;
+  /* Reach into the padding above and below, up to near the gold line. */
+  margin-block: calc(-1 * (var(--plaque-padding-y) - var(--plaque-rule-inset) - var(--portrait-gap-to-rule)));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* The portrait fills the height inside the plaque's padding and links to the
+   About page. On hover its relief deepens and it lifts slightly. Both effects
+   are on the portrait's own image, so its blending with the plaque (see
+   src/assets/portrait/README.md) still works. */
+.plaque-portrait-link {
+  display: block;
+  height: 100%;
+}
+.plaque-portrait-link .relief-portrait {
+  width: auto;
+  height: 100%;
+}
+.plaque-portrait-link .relief-portrait img {
+  height: 100%;
+  width: auto;
+  filter: contrast(var(--portrait-relief));
+  transition:
+    filter var(--portrait-hover-time) ease,
+    transform var(--portrait-hover-time) ease;
+}
+.plaque-portrait-link:hover .relief-portrait img,
+.plaque-portrait-link:focus-visible .relief-portrait img {
+  filter: contrast(var(--portrait-hover-relief));
+  transform: translateY(calc(-1 * var(--portrait-hover-lift)));
+}
+
 .plaque .plaque-credit {
   position: absolute;
   right: var(--plaque-credit-inset);

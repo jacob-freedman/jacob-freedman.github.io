@@ -1,3 +1,5 @@
+import phasorExplorerPainting from './assets/gallery/phasor-explorer.png';
+
 // Site-wide choices that are not design values.
 
 // Which header from src/headers/ appears on the home page.
@@ -18,3 +20,21 @@ export const phoneNameFrame = 'antique-gold';
 // the canvas's width / height. Every essay's frame is the same size; each
 // painting is cropped evenly from its centre to fill the canvas.
 export const essayFrame = { style: 'antique-gold', width: 0.05, aspect: 5 / 4 };
+
+// Works that live outside this site (another web page) but hang in the
+// home-page gallery beside the essays, with the same frame and plaque.
+// Each needs a title, the year for the plaque, the address it links to, its
+// painting (an image file in src/assets/gallery/, 5:4 like the essay frames),
+// alt text for the painting, and optionally a galleryPosition, which orders it
+// among the essays exactly like an essay's galleryPosition.
+export const galleryExhibits = [
+  {
+    id: 'phasor-explorer',
+    title: 'PM to AM with ring filter',
+    date: '2026',
+    href: 'https://jacob-freedman.github.io/phasor-explorer/',
+    painting: phasorExplorerPainting,
+    alt: 'Interactive PM to AM: a chain of coloured beatnote phasors',
+    galleryPosition: 2,
+  },
+];

@@ -3,47 +3,64 @@
 // painting with its plaque below (title and year only), three to a row. The paintings hang dim and
 // brighten when the mouse is over them (or the link has keyboard focus). The whole piece links to the essay. An essay names its painting in
 // its front matter (painting, paintingCredit); see src/content.config.ts.
+// Works on other web pages (galleryExhibits in src/site.config.ts) hang here
+// too, in the same frame, and link to their own address.
 // Sizes and spacing are the "Essay gallery" variables in src/styles/global.css.
 
 import type { CollectionEntry } from 'astro:content';
 import FramedPainting from './FramedPainting.astro';
 import Plaque from './Plaque.astro';
 import GalleryDivider from './GalleryDivider.astro';
-import { essayFrame } from '../site.config';
+import { essayFrame, galleryExhibits } from '../site.config';
 import { url } from '../lib/paths';
 
 interface Props {
   essays: CollectionEntry<'essays'>[];
 }
 
-// Essays with a galleryPosition first (lowest first), then the rest in the
-// order given (newest first).
-const essays = [...Astro.props.essays].sort(
-  (a, b) => (a.data.galleryPosition ?? Infinity) - (b.data.galleryPosition ?? Infinity),
-);
+// Every piece in the gallery: the essays (in the order given, newest first)
+// and the outside exhibits. Pieces with a galleryPosition come first (lowest
+// first); the rest keep their order.
+const pieces = [
+  ...Astro.props.essays.map((essay) => ({
+    key: `essay-${essay.id}`,
+    href: url(`/essays/${essay.id}/`),
+    painting: essay.data.painting,
+    alt: essay.data.paintingCredit ?? '',
+    title: essay.data.title,
+    date: String(essay.data.date.getUTCFullYear()),
+    position: essay.data.galleryPosition,
+  })),
+  ...galleryExhibits.map((ex) => ({
+    key: `exhibit-${ex.id}`,
+    href: ex.href,
+    painting: ex.painting,
+    alt: ex.alt,
+    title: ex.title,
+    date: ex.date,
+    position: ex.galleryPosition,
+  })),
+].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
 ---
 
 {
-  essays.length > 0 && (
+  pieces.length > 0 && (
     <>
     <GalleryDivider />
     <section class="essay-gallery" aria-label="Essays">
-      {essays.map((essay) => {
-        const { painting, paintingCredit, title, date } = essay.data;
-        return (
-          <a class="essay-piece" href={url(`/essays/${essay.id}/`)}>
-            <FramedPainting
-              id={`essay-${essay.id}`}
-              painting={painting}
-              frame={essayFrame.style}
-              frameWidth={essayFrame.width}
-              aspect={essayFrame.aspect}
-              alt={paintingCredit ?? ''}
-            />
-            <Plaque title={title} date={String(date.getUTCFullYear())} />
-          </a>
-        );
-      })}
+      {pieces.map((piece) => (
+        <a class="essay-piece" href={piece.href}>
+          <FramedPainting
+            id={piece.key}
+            painting={piece.painting}
+            frame={essayFrame.style}
+            frameWidth={essayFrame.width}
+            aspect={essayFrame.aspect}
+            alt={piece.alt}
+          />
+          <Plaque title={piece.title} date={piece.date} />
+        </a>
+      ))}
     </section>
     {/* On touch screens (no mouse to hover with), each painting lights up
         while it crosses the middle line of the screen. */}

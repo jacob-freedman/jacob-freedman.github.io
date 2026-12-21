@@ -26,8 +26,8 @@ const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
-    {/* The page-load intro (framed paintings hang themselves and the lamp
-        flickers on; the animations are under "Page-load intro" in
+    {/* The page-load intro (framed paintings hang themselves, the chain pulls
+        itself and the lamp flickers on; the animations are under "Page-load intro" in
         global.css). This runs before the page is first drawn, so nothing
         shows in its final place first. It puts the class "intro" on <html>,
         which starts the animations, and takes it off once they have all

@@ -150,13 +150,17 @@
      dying pendulum swing. Meanwhile the lamp starts off and flickers on. The
      plaques are fixed to the wall and do not move. See "Page-load intro"
      below and the script in src/layouts/BaseLayout.astro. */
-  --intro-hang-time: 0.9s;          /* one frame: from appearing to hanging still */
+  --intro-hang-time: 1.1s;          /* one frame: from appearing to hanging still */
   --intro-drop: -5%;                /* each frame starts this far above its place (fraction of its own height) */
-  --intro-swing: 2.2deg;            /* its first tilt; each later swing is smaller */
+  --intro-drop-time: 0.22s;         /* and falls onto its nail in this time */
+  --intro-swing: 2deg;              /* its first tilt; the swing then dies away (shape in @keyframes intro-swing) */
   --intro-nail-above: 0.15;         /* the nail it swings from is this far above the frame's top edge, as a fraction of the frame's height */
   --intro-gallery-start: 150ms;     /* the gallery paintings start this long after the name */
   --intro-stagger: 80ms;            /* and follow one another, left to right, this far apart */
-  --intro-lamp-at: 350ms;           /* the lamp clicks on this long after the page appears */
+  --intro-chain-at: 250ms;          /* the pull chain starts down this long after the page appears */
+  --intro-chain-time: 0.9s;         /* the whole pull: down, then springing back up */
+  --intro-chain-pull: calc(4 * var(--chain-pull-distance)); /* how far it is pulled down */
+  --intro-lamp-at: calc(var(--intro-chain-at) + 0.45 * var(--intro-chain-time)); /* the lamp clicks on at the bottom of the pull (45% of the way through it) */
   --intro-flicker-time: 300ms;      /* the flicker: on, nearly off, on (proportions in @keyframes intro-lamp) */
   --intro-flicker-low: 0.2;         /* how much light there is in the off moment of the flicker, 0 to 1 */
   /* The thin line of light where the bulb shows under the lamp's hood. */
@@ -976,26 +980,83 @@ body.gallery .home-title {
 
 /* ---- Page-load intro ----
    While <html> has the class "intro" (added by the script in BaseLayout and
-   taken off when the intro ends), the framed paintings hang themselves and
-   the lamp flickers on. Every amount is an --intro- variable in :root. */
+   taken off when the intro ends), the framed paintings hang themselves, the
+   pull chain pulls itself, and the lamp flickers on at the bottom of the
+   pull. Every amount is an --intro- variable in :root. */
 
-/* A framed painting hanging itself: it fades in a little above its place,
-   tilted, drops onto its nail, and swings about the nail with each swing
-   smaller than the last (ease-in-out between swings, like a pendulum slowing
-   at each end) until it hangs level. --intro-dir (1 or -1) says which way
-   the first tilt leans. */
-@keyframes intro-hang {
-  0% {
-    opacity: 0;
-    transform: translateY(var(--intro-drop)) rotate(calc(var(--intro-dir) * var(--intro-swing)));
-    animation-timing-function: ease-in;
-  }
-  12% { opacity: 1; } /* fades in over the first 12% */
-  20% { transform: translateY(0) rotate(calc(var(--intro-dir) * -0.6 * var(--intro-swing))); animation-timing-function: ease-in-out; }
-  42% { transform: rotate(calc(var(--intro-dir) * 0.32 * var(--intro-swing))); animation-timing-function: ease-in-out; }
-  63% { transform: rotate(calc(var(--intro-dir) * -0.15 * var(--intro-swing))); animation-timing-function: ease-in-out; }
-  82% { transform: rotate(calc(var(--intro-dir) * 0.05 * var(--intro-swing))); animation-timing-function: ease-in-out; }
-  100% { opacity: 1; transform: none; }
+/* A framed painting hanging itself: it fades in a little above its place and
+   falls onto its nail (intro-drop), while swinging about the nail with a
+   smoothly dying swing (intro-swing). The swing is a damped pendulum,
+   angle = e^(-4.6 t) cos(2π × 2.75 t) for t from 0 to 1 over --intro-hang-time
+   (2.75 swings back and forth, each smaller), sampled at 61 points so the
+   motion is smooth. --intro-dir (1 or -1) says which way the first tilt leans. */
+@keyframes intro-drop {
+  from { opacity: 0; translate: 0 var(--intro-drop); }
+  50% { opacity: 1; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes intro-swing {
+  0.00% { rotate: calc(1.0000 * var(--intro-dir) * var(--intro-swing)); }
+  1.67% { rotate: calc(0.8881 * var(--intro-dir) * var(--intro-swing)); }
+  3.33% { rotate: calc(0.7194 * var(--intro-dir) * var(--intro-swing)); }
+  5.00% { rotate: calc(0.5160 * var(--intro-dir) * var(--intro-swing)); }
+  6.67% { rotate: calc(0.2993 * var(--intro-dir) * var(--intro-swing)); }
+  8.33% { rotate: calc(0.0890 * var(--intro-dir) * var(--intro-swing)); }
+  10.00% { rotate: calc(-0.0988 * var(--intro-dir) * var(--intro-swing)); }
+  11.67% { rotate: calc(-0.2517 * var(--intro-dir) * var(--intro-swing)); }
+  13.33% { rotate: calc(-0.3624 * var(--intro-dir) * var(--intro-swing)); }
+  15.00% { rotate: calc(-0.4277 * var(--intro-dir) * var(--intro-swing)); }
+  16.67% { rotate: calc(-0.4487 * var(--intro-dir) * var(--intro-swing)); }
+  18.33% { rotate: calc(-0.4301 * var(--intro-dir) * var(--intro-swing)); }
+  20.00% { rotate: calc(-0.3790 * var(--intro-dir) * var(--intro-swing)); }
+  21.67% { rotate: calc(-0.3042 * var(--intro-dir) * var(--intro-swing)); }
+  23.33% { rotate: calc(-0.2151 * var(--intro-dir) * var(--intro-swing)); }
+  25.00% { rotate: calc(-0.1212 * var(--intro-dir) * var(--intro-swing)); }
+  26.67% { rotate: calc(-0.0307 * var(--intro-dir) * var(--intro-swing)); }
+  28.33% { rotate: calc(0.0495 * var(--intro-dir) * var(--intro-swing)); }
+  30.00% { rotate: calc(0.1142 * var(--intro-dir) * var(--intro-swing)); }
+  31.67% { rotate: calc(0.1604 * var(--intro-dir) * var(--intro-swing)); }
+  33.33% { rotate: calc(0.1869 * var(--intro-dir) * var(--intro-swing)); }
+  35.00% { rotate: calc(0.1944 * var(--intro-dir) * var(--intro-swing)); }
+  36.67% { rotate: calc(0.1849 * var(--intro-dir) * var(--intro-swing)); }
+  38.33% { rotate: calc(0.1616 * var(--intro-dir) * var(--intro-swing)); }
+  40.00% { rotate: calc(0.1285 * var(--intro-dir) * var(--intro-swing)); }
+  41.67% { rotate: calc(0.0895 * var(--intro-dir) * var(--intro-swing)); }
+  43.33% { rotate: calc(0.0488 * var(--intro-dir) * var(--intro-swing)); }
+  45.00% { rotate: calc(0.0099 * var(--intro-dir) * var(--intro-swing)); }
+  46.67% { rotate: calc(-0.0243 * var(--intro-dir) * var(--intro-swing)); }
+  48.33% { rotate: calc(-0.0517 * var(--intro-dir) * var(--intro-swing)); }
+  50.00% { rotate: calc(-0.0709 * var(--intro-dir) * var(--intro-swing)); }
+  51.67% { rotate: calc(-0.0816 * var(--intro-dir) * var(--intro-swing)); }
+  53.33% { rotate: calc(-0.0841 * var(--intro-dir) * var(--intro-swing)); }
+  55.00% { rotate: calc(-0.0794 * var(--intro-dir) * var(--intro-swing)); }
+  56.67% { rotate: calc(-0.0689 * var(--intro-dir) * var(--intro-swing)); }
+  58.33% { rotate: calc(-0.0542 * var(--intro-dir) * var(--intro-swing)); }
+  60.00% { rotate: calc(-0.0372 * var(--intro-dir) * var(--intro-swing)); }
+  61.67% { rotate: calc(-0.0196 * var(--intro-dir) * var(--intro-swing)); }
+  63.33% { rotate: calc(-0.0028 * var(--intro-dir) * var(--intro-swing)); }
+  65.00% { rotate: calc(0.0117 * var(--intro-dir) * var(--intro-swing)); }
+  66.67% { rotate: calc(0.0233 * var(--intro-dir) * var(--intro-swing)); }
+  68.33% { rotate: calc(0.0313 * var(--intro-dir) * var(--intro-swing)); }
+  70.00% { rotate: calc(0.0356 * var(--intro-dir) * var(--intro-swing)); }
+  71.67% { rotate: calc(0.0364 * var(--intro-dir) * var(--intro-swing)); }
+  73.33% { rotate: calc(0.0341 * var(--intro-dir) * var(--intro-swing)); }
+  75.00% { rotate: calc(0.0293 * var(--intro-dir) * var(--intro-swing)); }
+  76.67% { rotate: calc(0.0229 * var(--intro-dir) * var(--intro-swing)); }
+  78.33% { rotate: calc(0.0154 * var(--intro-dir) * var(--intro-swing)); }
+  80.00% { rotate: calc(0.0078 * var(--intro-dir) * var(--intro-swing)); }
+  81.67% { rotate: calc(0.0006 * var(--intro-dir) * var(--intro-swing)); }
+  83.33% { rotate: calc(-0.0056 * var(--intro-dir) * var(--intro-swing)); }
+  85.00% { rotate: calc(-0.0105 * var(--intro-dir) * var(--intro-swing)); }
+  86.67% { rotate: calc(-0.0138 * var(--intro-dir) * var(--intro-swing)); }
+  88.33% { rotate: calc(-0.0155 * var(--intro-dir) * var(--intro-swing)); }
+  90.00% { rotate: calc(-0.0157 * var(--intro-dir) * var(--intro-swing)); }
+  91.67% { rotate: calc(-0.0146 * var(--intro-dir) * var(--intro-swing)); }
+  93.33% { rotate: calc(-0.0125 * var(--intro-dir) * var(--intro-swing)); }
+  95.00% { rotate: calc(-0.0096 * var(--intro-dir) * var(--intro-swing)); }
+  96.67% { rotate: calc(-0.0064 * var(--intro-dir) * var(--intro-swing)); }
+  98.33% { rotate: calc(-0.0031 * var(--intro-dir) * var(--intro-swing)); }
+  100.00% { rotate: calc(0.0000 * var(--intro-dir) * var(--intro-swing)); }
 }
 
 /* The lamp clicking on: off, then on, nearly off, on. Each step is a jump
@@ -1026,13 +1087,40 @@ body.gallery .home-title {
   100% { filter: brightness(1); }
 }
 
+/* The pull chain pulled by an unseen hand: drawn steadily a long way down
+   (to 45% of the time, when the lamp clicks on), let go, and springing back
+   up with a bounce. Like a click on the chain (lamp-chain-beads-pull), but
+   further and slower. */
+@keyframes intro-chain-beads {
+  0% { height: var(--chain-length); animation-timing-function: ease-in-out; }
+  45% { height: calc(var(--chain-length) + var(--intro-chain-pull)); animation-timing-function: ease-out; }
+  68% { height: calc(var(--chain-length) - 0.12 * var(--intro-chain-pull)); animation-timing-function: ease-in-out; }
+  85% { height: calc(var(--chain-length) + 0.04 * var(--intro-chain-pull)); animation-timing-function: ease-in-out; }
+  100% { height: var(--chain-length); }
+}
+@keyframes intro-chain-end {
+  0% { top: var(--chain-length); animation-timing-function: ease-in-out; }
+  45% { top: calc(var(--chain-length) + var(--intro-chain-pull)); animation-timing-function: ease-out; }
+  68% { top: calc(var(--chain-length) - 0.12 * var(--intro-chain-pull)); animation-timing-function: ease-in-out; }
+  85% { top: calc(var(--chain-length) + 0.04 * var(--intro-chain-pull)); animation-timing-function: ease-in-out; }
+  100% { top: var(--chain-length); }
+}
+
+/* Everything that hangs is handed to the graphics card while it moves
+   (will-change), so it is drawn once and then only moved and turned,
+   smoothly, instead of being redrawn (gilded frame and all) every frame. */
+.intro .exhibit-piece,
+.intro .essay-piece .framed-painting {
+  will-change: transform, opacity;
+}
 /* The name hangs first. It swings from a nail above the top of its painting
    (the header publishes where the painting sits in its box). */
 .intro .exhibit-piece {
   --intro-dir: -1;
   transform-origin: 50% calc(var(--name-width) * (var(--header-art-above) - var(--intro-nail-above) * var(--header-art-height)));
   animation:
-    intro-hang var(--intro-hang-time) both,
+    intro-drop var(--intro-drop-time) ease-in both,
+    intro-swing var(--intro-hang-time) linear both,
     intro-lit var(--intro-flicker-time) step-end var(--intro-lamp-at) both;
 }
 .intro .exhibit > .plaque {
@@ -1045,13 +1133,22 @@ body.gallery .home-title {
 .intro .lamp-hood {
   animation: intro-bulb var(--intro-flicker-time) step-end var(--intro-lamp-at) both;
 }
+.intro .lamp-chain-beads {
+  animation: intro-chain-beads var(--intro-chain-time) linear var(--intro-chain-at) both;
+}
+.intro .lamp-chain-pull {
+  animation: intro-chain-end var(--intro-chain-time) linear var(--intro-chain-at) both;
+}
 /* Then the gallery paintings, one after another (--intro-i is each one's
    place in the gallery, set in EssayGallery.astro), alternately leaning left
    and right. Each swings from a nail above its frame. */
 .intro .essay-piece .framed-painting {
   --intro-dir: 1;
+  --intro-delay: calc(var(--intro-gallery-start) + var(--intro-i, 0) * var(--intro-stagger));
   transform-origin: 50% calc(-100% * var(--intro-nail-above));
-  animation: intro-hang var(--intro-hang-time) calc(var(--intro-gallery-start) + var(--intro-i, 0) * var(--intro-stagger)) both;
+  animation:
+    intro-drop var(--intro-drop-time) ease-in var(--intro-delay) both,
+    intro-swing var(--intro-hang-time) linear var(--intro-delay) both;
 }
 .intro .essay-piece:nth-child(even) .framed-painting {
   --intro-dir: -1;

@@ -50,8 +50,8 @@ const pieces = [
     <>
     <GalleryDivider />
     <section class="essay-gallery" aria-label="Essays">
-      {pieces.map((piece) => (
-        <a class="essay-piece" href={piece.href}>
+      {pieces.map((piece, i) => (
+        <a class="essay-piece" href={piece.href} style={`--intro-i: ${i}`}>
           <FramedPainting
             id={piece.key}
             painting={piece.painting}

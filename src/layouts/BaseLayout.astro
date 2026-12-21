@@ -26,6 +26,49 @@ const fullTitle = title === siteName ? title : `${title} | ${siteName}`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
+    {/* The page-load intro (framed paintings hang themselves and the lamp
+        flickers on; the animations are under "Page-load intro" in
+        global.css). This runs before the page is first drawn, so nothing
+        shows in its final place first. It puts the class "intro" on <html>,
+        which starts the animations, and takes it off once they have all
+        finished, so the chain and the hover lighting work as usual. It runs
+        again when the page is shown from the browser's back-forward cache
+        (the Back button often restores a page from memory without loading
+        it, so nothing else would restart the intro). Without JavaScript, or
+        with reduced motion asked for, there is no intro. */}
+    <script is:inline>
+      (() => {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const html = document.documentElement;
+        let run = 0;
+        const start = () => {
+          const mine = ++run;
+          // The intro ends with the lamp on, so switch it on if it was left off.
+          document.querySelectorAll('.exhibit.lamp-off').forEach((exhibit) => {
+            exhibit.classList.remove('lamp-off');
+            const chain = exhibit.querySelector('.lamp-chain');
+            chain?.setAttribute('aria-pressed', 'true');
+            chain?.setAttribute('aria-label', 'Lamp on: pull the chain to turn it off');
+          });
+          html.classList.remove('intro');
+          void html.offsetWidth; // let the browser notice the removal, so the animations restart
+          html.classList.add('intro');
+          // Once the page is built, wait for every intro animation to finish.
+          const whenBuilt = document.readyState === 'loading'
+            ? new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }))
+            : Promise.resolve();
+          whenBuilt
+            .then(() => Promise.all(
+              document.getAnimations()
+                .filter((a) => String(a.animationName).startsWith('intro-'))
+                .map((a) => a.finished),
+            ))
+            .then(() => { if (mine === run) html.classList.remove('intro'); }, () => {});
+        };
+        start();
+        addEventListener('pageshow', (e) => { if (e.persisted) start(); });
+      })();
+    </script>
   </head>
   <body class:list={{ gallery }}>
     {!gallery && <Header />}

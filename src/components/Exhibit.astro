@@ -69,6 +69,8 @@ const hasPlaque = Astro.slots.has('plaque');
   document.querySelectorAll('.lamp-chain').forEach((chain) => {
     const exhibit = chain.closest('.exhibit');
     const toggle = () => {
+      // A pull during the page-load intro ends the intro first (see BaseLayout).
+      document.documentElement.classList.remove('intro');
       const off = exhibit.classList.toggle('lamp-off');
       chain.setAttribute('aria-pressed', String(!off));
       chain.setAttribute('aria-label', off ? 'Lamp off: pull the chain to turn it on' : 'Lamp on: pull the chain to turn it off');

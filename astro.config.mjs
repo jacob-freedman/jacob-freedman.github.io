@@ -7,10 +7,11 @@ import rehypeKatex from 'rehype-katex';
 export default defineConfig({
   // The address the site is published at (GitHub Pages).
   // It is used to build absolute URLs (RSS feed, sitemap, social previews).
-  site: 'https://jakeyjake77.github.io',
-  // GitHub Pages serves this repo under /website/. Internal links get this
-  // prefix through url() in src/lib/paths.ts. With a custom domain, remove it.
-  base: '/website',
+  site: 'https://jacob-freedman.github.io',
+  // This repo is the account's user site (jacob-freedman.github.io), so it is
+  // served at the root and needs no `base`. If the site ever moves under a
+  // sub-folder (a project repo), set base: '/<repo-name>' here; internal links
+  // pick it up through url() in src/lib/paths.ts.
 
   markdown: {
     // Astro 7's default Markdown processor does not render LaTeX, so this uses

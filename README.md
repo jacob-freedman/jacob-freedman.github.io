@@ -28,10 +28,10 @@ Personal website: notes and essays. Built with [Astro](https://astro.build).
 - Math: `$...$` inline, `$$ ... $$` on their own lines for display equations.
 
 ## Previewing and publishing
-1. `npm run dev`, then open http://localhost:4321/website/. Pages refresh when you save.
+1. `npm run dev`, then open http://localhost:4321/. Pages refresh when you save.
    Drafts are visible here and marked as drafts.
 2. `git add`, `git commit`, `git push`. GitHub then
-   rebuilds and publishes the site to https://jakeyjake77.github.io/website/
+   rebuilds and publishes the site to https://jacob-freedman.github.io/
    within a few minutes (progress: the repo's Actions tab). Drafts are left out.
 
 ## The example content

@@ -37,7 +37,7 @@ live site. Several pickers stack in one white panel in the bottom-left corner.
 
 3. **Build and check.** Run `npm run build`. Confirm that `dist/index.html`
    (or the built page) does not contain `dev-color-picker`, so the live site
-   stays clean. Open http://localhost:4321/website/ (start `npm run dev` if it
+   stays clean. Open http://localhost:4321/ (start `npm run dev` if it
    is not running) and test the picker: set the input's value from the browser
    tools and send an `input` event, then look at the result.
 

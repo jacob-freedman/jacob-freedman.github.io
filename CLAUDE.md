@@ -30,10 +30,12 @@ built with Astro (a static site generator) and deployed from GitHub.
 - `src/headers/<name>/header.json` + painting: header variants. `src/headers/frames.ts`
   holds frame styles, `src/headers/fonts/` the fonts they can use.
 - `src/site.config.ts`: `homeHeader` picks which header the home page shows.
-- `src/lib/paths.ts`: `url()` adds the `base` prefix (`/website`, needed by GitHub
-  Pages) to internal links. Wrap every link to another page of the site in it.
+- `src/lib/paths.ts`: `url()` adds the `base` prefix to internal links (empty now:
+  the site is served at the root). Wrap every link to another page of the site in it,
+  so it keeps working if the site ever moves under a sub-folder.
 - `.github/workflows/deploy.yml`: GitHub Actions builds and publishes to
-  https://jakeyjake77.github.io/website/ on every push to `main`.
+  https://jacob-freedman.github.io/ (repo
+  jacob-freedman/jacob-freedman.github.io) on every push to `main`.
 - `src/pages/`: each file is a URL. `[slug].astro` files generate one page per entry.
 - `astro.config.mjs`: Markdown uses the `unified` processor with remark-math and
   rehype-katex so `$...$` and `$$...$$` render as LaTeX. Astro 7's default
@@ -41,7 +43,7 @@ built with Astro (a static site generator) and deployed from GitHub.
 
 ## Commands
 - `npm install`: install dependencies (after cloning or changing package.json).
-- `npm run dev`: local preview at http://localhost:4321/website/, drafts visible.
+- `npm run dev`: local preview at http://localhost:4321/, drafts visible.
 - `npm run build`: production build into `dist/`, drafts excluded.
 - `npm run preview`: serve the built `dist/` locally.
 

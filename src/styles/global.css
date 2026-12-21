@@ -146,10 +146,10 @@
   /* ---- Page-load intro (home page) ----
      Each time the home page is shown (loaded, or come back to with the Back
      button), the framed paintings hang themselves: each drops in from a
-     little above, as if just put on its nail, and swings level with a quickly
-     dying pendulum swing. Meanwhile the lamp starts off and flickers on. The
-     plaques are fixed to the wall and do not move. See "Page-load intro"
-     below and the script in src/layouts/BaseLayout.astro. */
+     little above, as if just put on its nail, and swings level with a
+     smoothly dying pendulum swing. The plaques are fixed to the wall and do
+     not move. See "Page-load intro" below and the script in
+     src/layouts/BaseLayout.astro. */
   --intro-hang-time: 1.1s;          /* one frame: from appearing to hanging still */
   --intro-drop: -5%;                /* each frame starts this far above its place (fraction of its own height) */
   --intro-drop-time: 0.22s;         /* and falls onto its nail in this time */
@@ -157,12 +157,6 @@
   --intro-nail-above: 0.15;         /* the nail it swings from is this far above the frame's top edge, as a fraction of the frame's height */
   --intro-gallery-start: 150ms;     /* the gallery paintings start this long after the name */
   --intro-stagger: 80ms;            /* and follow one another, left to right, this far apart */
-  --intro-chain-at: 250ms;          /* the pull chain starts down this long after the page appears */
-  --intro-chain-time: 0.9s;         /* the whole pull: down, then springing back up */
-  --intro-chain-pull: calc(4 * var(--chain-pull-distance)); /* how far it is pulled down */
-  --intro-lamp-at: calc(var(--intro-chain-at) + 0.45 * var(--intro-chain-time)); /* the lamp clicks on at the bottom of the pull (45% of the way through it) */
-  --intro-flicker-time: 300ms;      /* the flicker: on, nearly off, on (proportions in @keyframes intro-lamp) */
-  --intro-flicker-low: 0.2;         /* how much light there is in the off moment of the flicker, 0 to 1 */
   /* The thin line of light where the bulb shows under the lamp's hood. */
   --lamp-bulb-line: inset 0 calc(-0.25 * var(--lamp-unit)) 0 calc(-0.05 * var(--lamp-unit)) var(--light-color);
 }
@@ -980,9 +974,11 @@ body.gallery .home-title {
 
 /* ---- Page-load intro ----
    While <html> has the class "intro" (added by the script in BaseLayout and
-   taken off when the intro ends), the framed paintings hang themselves, the
-   pull chain pulls itself, and the lamp flickers on at the bottom of the
-   pull. Every amount is an --intro- variable in :root. */
+   taken off when the intro ends), the framed paintings hang themselves.
+   While it also has "intro-wait" (the page's pictures are still loading),
+   the animations wait at their start, with the frames not yet shown, so
+   they do not stutter or have their pictures appear partway through. Every
+   amount is an --intro- variable in :root. */
 
 /* A framed painting hanging itself: it fades in a little above its place and
    falls onto its nail (intro-drop), while swinging about the nail with a
@@ -1059,53 +1055,6 @@ body.gallery .home-title {
   100.00% { rotate: calc(0.0000 * var(--intro-dir) * var(--intro-swing)); }
 }
 
-/* The lamp clicking on: off, then on, nearly off, on. Each step is a jump
-   (step-end), as a real filament flickers, not a fade. */
-@keyframes intro-lamp {
-  0% { opacity: 0; }
-  12% { opacity: 1; }
-  28% { opacity: var(--intro-flicker-low); }
-  45% { opacity: 1; }
-  100% { opacity: 1; }
-}
-@keyframes intro-bulb {
-  0% { box-shadow: none; }
-  12% { box-shadow: var(--lamp-bulb-line); }
-  28% { box-shadow: none; }
-  45% { box-shadow: var(--lamp-bulb-line); }
-  100% { box-shadow: var(--lamp-bulb-line); }
-}
-/* What the lamp lights (the name and its plaque) sits at the unlit level
-   until the lamp comes on, and follows the flicker. This darkens the things
-   themselves rather than using .lamp-dark, because the name moves while it
-   hangs and .lamp-dark is a fixed rectangle. */
-@keyframes intro-lit {
-  0% { filter: brightness(var(--lamp-ambient)); }
-  12% { filter: brightness(1); }
-  28% { filter: brightness(calc(var(--lamp-ambient) + var(--intro-flicker-low) * (1 - var(--lamp-ambient)))); }
-  45% { filter: brightness(1); }
-  100% { filter: brightness(1); }
-}
-
-/* The pull chain pulled by an unseen hand: drawn steadily a long way down
-   (to 45% of the time, when the lamp clicks on), let go, and springing back
-   up with a bounce. Like a click on the chain (lamp-chain-beads-pull), but
-   further and slower. */
-@keyframes intro-chain-beads {
-  0% { height: var(--chain-length); animation-timing-function: ease-in-out; }
-  45% { height: calc(var(--chain-length) + var(--intro-chain-pull)); animation-timing-function: ease-out; }
-  68% { height: calc(var(--chain-length) - 0.12 * var(--intro-chain-pull)); animation-timing-function: ease-in-out; }
-  85% { height: calc(var(--chain-length) + 0.04 * var(--intro-chain-pull)); animation-timing-function: ease-in-out; }
-  100% { height: var(--chain-length); }
-}
-@keyframes intro-chain-end {
-  0% { top: var(--chain-length); animation-timing-function: ease-in-out; }
-  45% { top: calc(var(--chain-length) + var(--intro-chain-pull)); animation-timing-function: ease-out; }
-  68% { top: calc(var(--chain-length) - 0.12 * var(--intro-chain-pull)); animation-timing-function: ease-in-out; }
-  85% { top: calc(var(--chain-length) + 0.04 * var(--intro-chain-pull)); animation-timing-function: ease-in-out; }
-  100% { top: var(--chain-length); }
-}
-
 /* Everything that hangs is handed to the graphics card while it moves
    (will-change), so it is drawn once and then only moved and turned,
    smoothly, instead of being redrawn (gilded frame and all) every frame. */
@@ -1120,24 +1069,7 @@ body.gallery .home-title {
   transform-origin: 50% calc(var(--name-width) * (var(--header-art-above) - var(--intro-nail-above) * var(--header-art-height)));
   animation:
     intro-drop var(--intro-drop-time) ease-in both,
-    intro-swing var(--intro-hang-time) linear both,
-    intro-lit var(--intro-flicker-time) step-end var(--intro-lamp-at) both;
-}
-.intro .exhibit > .plaque {
-  animation: intro-lit var(--intro-flicker-time) step-end var(--intro-lamp-at) both;
-}
-.intro .lamp-glow,
-.intro .lamp-shade {
-  animation: intro-lamp var(--intro-flicker-time) step-end var(--intro-lamp-at) both;
-}
-.intro .lamp-hood {
-  animation: intro-bulb var(--intro-flicker-time) step-end var(--intro-lamp-at) both;
-}
-.intro .lamp-chain-beads {
-  animation: intro-chain-beads var(--intro-chain-time) linear var(--intro-chain-at) both;
-}
-.intro .lamp-chain-pull {
-  animation: intro-chain-end var(--intro-chain-time) linear var(--intro-chain-at) both;
+    intro-swing var(--intro-hang-time) linear both;
 }
 /* Then the gallery paintings, one after another (--intro-i is each one's
    place in the gallery, set in EssayGallery.astro), alternately leaning left
@@ -1152,4 +1084,8 @@ body.gallery .home-title {
 }
 .intro .essay-piece:nth-child(even) .framed-painting {
   --intro-dir: -1;
+}
+.intro-wait .exhibit-piece,
+.intro-wait .essay-piece .framed-painting {
+  animation-play-state: paused;
 }

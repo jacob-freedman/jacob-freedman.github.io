@@ -152,8 +152,8 @@
      src/layouts/BaseLayout.astro. */
   --intro-hang-time: 1.1s;          /* one frame: from appearing to hanging still */
   --intro-drop: -5%;                /* each frame starts this far above its place (fraction of its own height) */
-  --intro-drop-time: 0.22s;         /* and falls onto its nail in this time */
-  --intro-swing: 2deg;              /* its first tilt; the swing then dies away (shape in @keyframes intro-swing) */
+  --intro-appear-time: 0.15s;       /* it fades in over this time while it falls (the fall takes the first 20% of --intro-hang-time) */
+  --intro-swing: 2deg;              /* its first tilt; the swing then dies away (shape in @keyframes intro-hang) */
   --intro-nail-above: 0.15;         /* the nail it swings from is this far above the frame's top edge, as a fraction of the frame's height */
   --intro-gallery-start: 150ms;     /* the gallery paintings start this long after the name */
   --intro-stagger: 80ms;            /* and follow one another, left to right, this far apart */
@@ -980,79 +980,81 @@ body.gallery .home-title {
    they do not stutter or have their pictures appear partway through. Every
    amount is an --intro- variable in :root. */
 
-/* A framed painting hanging itself: it fades in a little above its place and
-   falls onto its nail (intro-drop), while swinging about the nail with a
-   smoothly dying swing (intro-swing). The swing is a damped pendulum,
+/* A framed painting hanging itself: it fades in (intro-appear) a little
+   above its place and, over the first 20% of the time, falls onto its nail
+   (speeding up, as things fall), while swinging about the nail with a
+   smoothly dying swing. The swing is a damped pendulum,
    angle = e^(-4.6 t) cos(2π × 2.75 t) for t from 0 to 1 over --intro-hang-time
-   (2.75 swings back and forth, each smaller), sampled at 61 points so the
-   motion is smooth. --intro-dir (1 or -1) says which way the first tilt leans. */
-@keyframes intro-drop {
-  from { opacity: 0; translate: 0 var(--intro-drop); }
-  50% { opacity: 1; }
-  to { opacity: 1; translate: 0 0; }
+   (2.75 swings back and forth, each smaller). Fall and swing are one
+   "transform", sampled at 61 points, because a plain transform is what
+   phones (Safari especially) move smoothly on the graphics chip.
+   --intro-dir (1 or -1) says which way the first tilt leans. */
+@keyframes intro-appear {
+  from { opacity: 0.01; } /* not quite 0, so the browser draws the frame before it moves */
+  to { opacity: 1; }
 }
-@keyframes intro-swing {
-  0.00% { rotate: calc(1.0000 * var(--intro-dir) * var(--intro-swing)); }
-  1.67% { rotate: calc(0.8881 * var(--intro-dir) * var(--intro-swing)); }
-  3.33% { rotate: calc(0.7194 * var(--intro-dir) * var(--intro-swing)); }
-  5.00% { rotate: calc(0.5160 * var(--intro-dir) * var(--intro-swing)); }
-  6.67% { rotate: calc(0.2993 * var(--intro-dir) * var(--intro-swing)); }
-  8.33% { rotate: calc(0.0890 * var(--intro-dir) * var(--intro-swing)); }
-  10.00% { rotate: calc(-0.0988 * var(--intro-dir) * var(--intro-swing)); }
-  11.67% { rotate: calc(-0.2517 * var(--intro-dir) * var(--intro-swing)); }
-  13.33% { rotate: calc(-0.3624 * var(--intro-dir) * var(--intro-swing)); }
-  15.00% { rotate: calc(-0.4277 * var(--intro-dir) * var(--intro-swing)); }
-  16.67% { rotate: calc(-0.4487 * var(--intro-dir) * var(--intro-swing)); }
-  18.33% { rotate: calc(-0.4301 * var(--intro-dir) * var(--intro-swing)); }
-  20.00% { rotate: calc(-0.3790 * var(--intro-dir) * var(--intro-swing)); }
-  21.67% { rotate: calc(-0.3042 * var(--intro-dir) * var(--intro-swing)); }
-  23.33% { rotate: calc(-0.2151 * var(--intro-dir) * var(--intro-swing)); }
-  25.00% { rotate: calc(-0.1212 * var(--intro-dir) * var(--intro-swing)); }
-  26.67% { rotate: calc(-0.0307 * var(--intro-dir) * var(--intro-swing)); }
-  28.33% { rotate: calc(0.0495 * var(--intro-dir) * var(--intro-swing)); }
-  30.00% { rotate: calc(0.1142 * var(--intro-dir) * var(--intro-swing)); }
-  31.67% { rotate: calc(0.1604 * var(--intro-dir) * var(--intro-swing)); }
-  33.33% { rotate: calc(0.1869 * var(--intro-dir) * var(--intro-swing)); }
-  35.00% { rotate: calc(0.1944 * var(--intro-dir) * var(--intro-swing)); }
-  36.67% { rotate: calc(0.1849 * var(--intro-dir) * var(--intro-swing)); }
-  38.33% { rotate: calc(0.1616 * var(--intro-dir) * var(--intro-swing)); }
-  40.00% { rotate: calc(0.1285 * var(--intro-dir) * var(--intro-swing)); }
-  41.67% { rotate: calc(0.0895 * var(--intro-dir) * var(--intro-swing)); }
-  43.33% { rotate: calc(0.0488 * var(--intro-dir) * var(--intro-swing)); }
-  45.00% { rotate: calc(0.0099 * var(--intro-dir) * var(--intro-swing)); }
-  46.67% { rotate: calc(-0.0243 * var(--intro-dir) * var(--intro-swing)); }
-  48.33% { rotate: calc(-0.0517 * var(--intro-dir) * var(--intro-swing)); }
-  50.00% { rotate: calc(-0.0709 * var(--intro-dir) * var(--intro-swing)); }
-  51.67% { rotate: calc(-0.0816 * var(--intro-dir) * var(--intro-swing)); }
-  53.33% { rotate: calc(-0.0841 * var(--intro-dir) * var(--intro-swing)); }
-  55.00% { rotate: calc(-0.0794 * var(--intro-dir) * var(--intro-swing)); }
-  56.67% { rotate: calc(-0.0689 * var(--intro-dir) * var(--intro-swing)); }
-  58.33% { rotate: calc(-0.0542 * var(--intro-dir) * var(--intro-swing)); }
-  60.00% { rotate: calc(-0.0372 * var(--intro-dir) * var(--intro-swing)); }
-  61.67% { rotate: calc(-0.0196 * var(--intro-dir) * var(--intro-swing)); }
-  63.33% { rotate: calc(-0.0028 * var(--intro-dir) * var(--intro-swing)); }
-  65.00% { rotate: calc(0.0117 * var(--intro-dir) * var(--intro-swing)); }
-  66.67% { rotate: calc(0.0233 * var(--intro-dir) * var(--intro-swing)); }
-  68.33% { rotate: calc(0.0313 * var(--intro-dir) * var(--intro-swing)); }
-  70.00% { rotate: calc(0.0356 * var(--intro-dir) * var(--intro-swing)); }
-  71.67% { rotate: calc(0.0364 * var(--intro-dir) * var(--intro-swing)); }
-  73.33% { rotate: calc(0.0341 * var(--intro-dir) * var(--intro-swing)); }
-  75.00% { rotate: calc(0.0293 * var(--intro-dir) * var(--intro-swing)); }
-  76.67% { rotate: calc(0.0229 * var(--intro-dir) * var(--intro-swing)); }
-  78.33% { rotate: calc(0.0154 * var(--intro-dir) * var(--intro-swing)); }
-  80.00% { rotate: calc(0.0078 * var(--intro-dir) * var(--intro-swing)); }
-  81.67% { rotate: calc(0.0006 * var(--intro-dir) * var(--intro-swing)); }
-  83.33% { rotate: calc(-0.0056 * var(--intro-dir) * var(--intro-swing)); }
-  85.00% { rotate: calc(-0.0105 * var(--intro-dir) * var(--intro-swing)); }
-  86.67% { rotate: calc(-0.0138 * var(--intro-dir) * var(--intro-swing)); }
-  88.33% { rotate: calc(-0.0155 * var(--intro-dir) * var(--intro-swing)); }
-  90.00% { rotate: calc(-0.0157 * var(--intro-dir) * var(--intro-swing)); }
-  91.67% { rotate: calc(-0.0146 * var(--intro-dir) * var(--intro-swing)); }
-  93.33% { rotate: calc(-0.0125 * var(--intro-dir) * var(--intro-swing)); }
-  95.00% { rotate: calc(-0.0096 * var(--intro-dir) * var(--intro-swing)); }
-  96.67% { rotate: calc(-0.0064 * var(--intro-dir) * var(--intro-swing)); }
-  98.33% { rotate: calc(-0.0031 * var(--intro-dir) * var(--intro-swing)); }
-  100.00% { rotate: calc(0.0000 * var(--intro-dir) * var(--intro-swing)); }
+@keyframes intro-hang {
+  0.00% { transform: translateY(calc(1.0000 * var(--intro-drop))) rotate(calc(1.0000 * var(--intro-dir) * var(--intro-swing))); }
+  1.67% { transform: translateY(calc(0.9931 * var(--intro-drop))) rotate(calc(0.8881 * var(--intro-dir) * var(--intro-swing))); }
+  3.33% { transform: translateY(calc(0.9722 * var(--intro-drop))) rotate(calc(0.7194 * var(--intro-dir) * var(--intro-swing))); }
+  5.00% { transform: translateY(calc(0.9375 * var(--intro-drop))) rotate(calc(0.5160 * var(--intro-dir) * var(--intro-swing))); }
+  6.67% { transform: translateY(calc(0.8889 * var(--intro-drop))) rotate(calc(0.2993 * var(--intro-dir) * var(--intro-swing))); }
+  8.33% { transform: translateY(calc(0.8264 * var(--intro-drop))) rotate(calc(0.0890 * var(--intro-dir) * var(--intro-swing))); }
+  10.00% { transform: translateY(calc(0.7500 * var(--intro-drop))) rotate(calc(-0.0988 * var(--intro-dir) * var(--intro-swing))); }
+  11.67% { transform: translateY(calc(0.6597 * var(--intro-drop))) rotate(calc(-0.2517 * var(--intro-dir) * var(--intro-swing))); }
+  13.33% { transform: translateY(calc(0.5556 * var(--intro-drop))) rotate(calc(-0.3624 * var(--intro-dir) * var(--intro-swing))); }
+  15.00% { transform: translateY(calc(0.4375 * var(--intro-drop))) rotate(calc(-0.4277 * var(--intro-dir) * var(--intro-swing))); }
+  16.67% { transform: translateY(calc(0.3056 * var(--intro-drop))) rotate(calc(-0.4487 * var(--intro-dir) * var(--intro-swing))); }
+  18.33% { transform: translateY(calc(0.1597 * var(--intro-drop))) rotate(calc(-0.4301 * var(--intro-dir) * var(--intro-swing))); }
+  20.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.3790 * var(--intro-dir) * var(--intro-swing))); }
+  21.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.3042 * var(--intro-dir) * var(--intro-swing))); }
+  23.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.2151 * var(--intro-dir) * var(--intro-swing))); }
+  25.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.1212 * var(--intro-dir) * var(--intro-swing))); }
+  26.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0307 * var(--intro-dir) * var(--intro-swing))); }
+  28.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0495 * var(--intro-dir) * var(--intro-swing))); }
+  30.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.1142 * var(--intro-dir) * var(--intro-swing))); }
+  31.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.1604 * var(--intro-dir) * var(--intro-swing))); }
+  33.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.1869 * var(--intro-dir) * var(--intro-swing))); }
+  35.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.1944 * var(--intro-dir) * var(--intro-swing))); }
+  36.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.1849 * var(--intro-dir) * var(--intro-swing))); }
+  38.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.1616 * var(--intro-dir) * var(--intro-swing))); }
+  40.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.1285 * var(--intro-dir) * var(--intro-swing))); }
+  41.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0895 * var(--intro-dir) * var(--intro-swing))); }
+  43.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0488 * var(--intro-dir) * var(--intro-swing))); }
+  45.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0099 * var(--intro-dir) * var(--intro-swing))); }
+  46.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0243 * var(--intro-dir) * var(--intro-swing))); }
+  48.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0517 * var(--intro-dir) * var(--intro-swing))); }
+  50.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0709 * var(--intro-dir) * var(--intro-swing))); }
+  51.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0816 * var(--intro-dir) * var(--intro-swing))); }
+  53.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0841 * var(--intro-dir) * var(--intro-swing))); }
+  55.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0794 * var(--intro-dir) * var(--intro-swing))); }
+  56.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0689 * var(--intro-dir) * var(--intro-swing))); }
+  58.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0542 * var(--intro-dir) * var(--intro-swing))); }
+  60.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0372 * var(--intro-dir) * var(--intro-swing))); }
+  61.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0196 * var(--intro-dir) * var(--intro-swing))); }
+  63.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0028 * var(--intro-dir) * var(--intro-swing))); }
+  65.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0117 * var(--intro-dir) * var(--intro-swing))); }
+  66.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0233 * var(--intro-dir) * var(--intro-swing))); }
+  68.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0313 * var(--intro-dir) * var(--intro-swing))); }
+  70.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0356 * var(--intro-dir) * var(--intro-swing))); }
+  71.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0364 * var(--intro-dir) * var(--intro-swing))); }
+  73.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0341 * var(--intro-dir) * var(--intro-swing))); }
+  75.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0293 * var(--intro-dir) * var(--intro-swing))); }
+  76.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0229 * var(--intro-dir) * var(--intro-swing))); }
+  78.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0154 * var(--intro-dir) * var(--intro-swing))); }
+  80.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0078 * var(--intro-dir) * var(--intro-swing))); }
+  81.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0006 * var(--intro-dir) * var(--intro-swing))); }
+  83.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0056 * var(--intro-dir) * var(--intro-swing))); }
+  85.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0105 * var(--intro-dir) * var(--intro-swing))); }
+  86.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0138 * var(--intro-dir) * var(--intro-swing))); }
+  88.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0155 * var(--intro-dir) * var(--intro-swing))); }
+  90.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0157 * var(--intro-dir) * var(--intro-swing))); }
+  91.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0146 * var(--intro-dir) * var(--intro-swing))); }
+  93.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0125 * var(--intro-dir) * var(--intro-swing))); }
+  95.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0096 * var(--intro-dir) * var(--intro-swing))); }
+  96.67% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0064 * var(--intro-dir) * var(--intro-swing))); }
+  98.33% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(-0.0031 * var(--intro-dir) * var(--intro-swing))); }
+  100.00% { transform: translateY(calc(0 * var(--intro-drop))) rotate(calc(0.0000 * var(--intro-dir) * var(--intro-swing))); }
 }
 
 /* Everything that hangs is handed to the graphics card while it moves
@@ -1068,8 +1070,8 @@ body.gallery .home-title {
   --intro-dir: -1;
   transform-origin: 50% calc(var(--name-width) * (var(--header-art-above) - var(--intro-nail-above) * var(--header-art-height)));
   animation:
-    intro-drop var(--intro-drop-time) ease-in both,
-    intro-swing var(--intro-hang-time) linear both;
+    intro-appear var(--intro-appear-time) linear both,
+    intro-hang var(--intro-hang-time) linear both;
 }
 /* Then the gallery paintings, one after another (--intro-i is each one's
    place in the gallery, set in EssayGallery.astro), alternately leaning left
@@ -1079,8 +1081,8 @@ body.gallery .home-title {
   --intro-delay: calc(var(--intro-gallery-start) + var(--intro-i, 0) * var(--intro-stagger));
   transform-origin: 50% calc(-100% * var(--intro-nail-above));
   animation:
-    intro-drop var(--intro-drop-time) ease-in var(--intro-delay) both,
-    intro-swing var(--intro-hang-time) linear var(--intro-delay) both;
+    intro-appear var(--intro-appear-time) linear var(--intro-delay) both,
+    intro-hang var(--intro-hang-time) linear var(--intro-delay) both;
 }
 .intro .essay-piece:nth-child(even) .framed-painting {
   --intro-dir: -1;
@@ -1088,4 +1090,13 @@ body.gallery .home-title {
 .intro-wait .exhibit-piece,
 .intro-wait .essay-piece .framed-painting {
   animation-play-state: paused;
+}
+/* While the paintings hang, they stay at their dim resting light even if the
+   mouse is over one or (on a phone) it crosses the middle of the screen:
+   brightening fades the filter, which redraws the painting on every frame
+   and makes the swing stutter. Once the intro ends they brighten as usual. */
+.intro .essay-piece:hover .framed-painting,
+.intro .essay-piece:focus-visible .framed-painting,
+.intro .essay-piece.in-view .framed-painting {
+  filter: brightness(var(--gallery-dim)) drop-shadow(var(--gallery-painting-shadow));
 }

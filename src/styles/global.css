@@ -108,6 +108,7 @@
   --plaque-credit-font-size: 0.5vw; /* painting credit in the bottom-right corner */
   --plaque-credit-inset: 0.7vw;     /* distance of the credit from the bottom and right edges */
   --plaque-side-gap: 1vw;           /* with a portrait: space between the text and the portrait */
+  --plaque-kind-gap: var(--plaque-side-gap); /* gallery plaques: least space between the title and the kind of work (Essay, Web App) */
   --portrait-gap-to-rule: 0.15vw;   /* the portrait reaches up and down to this close to the gold line */
   --portrait-relief: 2.1;          /* the portrait's light and shade, strengthened by this factor (1 = as made) */
   --portrait-hover-relief: 3;     /* and by this factor while hovered */
@@ -700,6 +701,24 @@ body.gallery .home-title {
 .plaque .plaque-heading {
   color: var(--plaque-title-color);
   margin-bottom: 0.6em;
+}
+/* Gallery plaques: the title and year on the left, the kind of work
+   (Essay, Web App) at the right of the same line in the detail colour. A long
+   title wraps before it reaches the kind. */
+.plaque-heading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: var(--plaque-kind-gap);
+  margin-bottom: 0.6em;
+}
+.plaque .plaque-heading-row .plaque-heading {
+  margin-bottom: 0;
+}
+.plaque .plaque-kind {
+  flex: none;
+  white-space: nowrap;
+  color: var(--plaque-text-color);
 }
 /* A plaque with a portrait: text on the left, portrait on the right. */
 .plaque-with-side {

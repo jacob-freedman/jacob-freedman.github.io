@@ -13,9 +13,10 @@ interface Props {
   title: string;
   date: string;
   credits?: string[]; // painting credits, shown small in the bottom-right corner
+  kind?: string; // optional kind of work (e.g. "Essay", "Web App"), shown at the right of the title line
 }
 
-const { title, date, credits = [] } = Astro.props;
+const { title, date, credits = [], kind } = Astro.props;
 // Something placed in the "side" slot (the relief portrait) takes the right
 // part of the plaque, and the text moves to the left part.
 const hasSide = Astro.slots.has('side');
@@ -23,7 +24,16 @@ const hasSide = Astro.slots.has('side');
 
 <aside class:list={['plaque', { 'plaque-with-side': hasSide }]}>
   <div class="plaque-text">
-    <p class="plaque-heading"><cite class="plaque-title">{title}</cite>, {date}</p>
+    {
+      kind ? (
+        <div class="plaque-heading-row">
+          <p class="plaque-heading"><cite class="plaque-title">{title}</cite>, {date}</p>
+          <p class="plaque-kind">{kind}</p>
+        </div>
+      ) : (
+        <p class="plaque-heading"><cite class="plaque-title">{title}</cite>, {date}</p>
+      )
+    }
     <slot />
   </div>
   {hasSide && <div class="plaque-side"><slot name="side" /></div>}

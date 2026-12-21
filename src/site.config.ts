@@ -23,7 +23,8 @@ export const essayFrame = { style: 'antique-gold', width: 0.05, aspect: 5 / 4 };
 
 // Works that live outside this site (another web page) but hang in the
 // home-page gallery beside the essays, with the same frame and plaque.
-// Each needs a title, the year for the plaque, the address it links to, its
+// Each needs a title, the year for the plaque, its kind (shown at the right of
+// the plaque's title line, as "Essay" is for essays), the address it links to, its
 // painting (an image file in src/assets/gallery/, 5:4 like the essay frames),
 // alt text for the painting, and optionally a galleryPosition, which orders it
 // among the essays exactly like an essay's galleryPosition.
@@ -32,6 +33,7 @@ export const galleryExhibits = [
     id: 'phasor-explorer',
     title: 'PM to AM with ring filter',
     date: '2026',
+    kind: 'Web App',
     href: 'https://jacob-freedman.github.io/phasor-explorer/',
     painting: phasorExplorerPainting,
     alt: 'Interactive PM to AM: a chain of coloured beatnote phasors',

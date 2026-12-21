@@ -29,6 +29,7 @@ const pieces = [
     alt: essay.data.paintingCredit ?? '',
     title: essay.data.title,
     date: String(essay.data.date.getUTCFullYear()),
+    kind: 'Essay',
     position: essay.data.galleryPosition,
   })),
   ...galleryExhibits.map((ex) => ({
@@ -38,6 +39,7 @@ const pieces = [
     alt: ex.alt,
     title: ex.title,
     date: ex.date,
+    kind: ex.kind,
     position: ex.galleryPosition,
   })),
 ].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
@@ -58,7 +60,7 @@ const pieces = [
             aspect={essayFrame.aspect}
             alt={piece.alt}
           />
-          <Plaque title={piece.title} date={piece.date} />
+          <Plaque title={piece.title} date={piece.date} kind={piece.kind} />
         </a>
       ))}
     </section>
